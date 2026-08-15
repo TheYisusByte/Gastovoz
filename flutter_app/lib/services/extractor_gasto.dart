@@ -21,6 +21,22 @@ class ExtractorGasto {
     );
   }
 
+  static int extraerMonto(String transcripcion) {
+    return _extraerMonto(_normalizar(transcripcion));
+  }
+
+  static String extraerMetodoPago(String transcripcion) {
+    return _extraerMetodoPago(_normalizar(transcripcion));
+  }
+
+  static String extraerCategoria(String transcripcion) {
+    return _extraerCategoria(_normalizar(transcripcion));
+  }
+
+  static String extraerDescripcion(String transcripcion) {
+    return _construirDescripcion(_normalizar(transcripcion));
+  }
+
   static String _normalizar(String texto) {
     const sustituciones = {
       'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u',

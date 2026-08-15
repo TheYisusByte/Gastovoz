@@ -35,9 +35,12 @@ class GrabacionProvider extends ChangeNotifier {
     _textoParcial = '';
 
     if (!VozService.disponible) {
-      _error = 'El reconocimiento de voz no está disponible en este navegador o permiso denegado.';
-      notifyListeners();
-      return false;
+      final ok = await VozService.inicializar();
+      if (!ok) {
+        _error = VozService.error ?? 'Reconocimiento de voz no disponible.';
+        notifyListeners();
+        return false;
+      }
     }
 
     try {

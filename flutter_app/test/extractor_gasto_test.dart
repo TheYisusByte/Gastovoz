@@ -1,95 +1,174 @@
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:gastovoz_app/services/extractor_gasto.dart';
 
 void main() {
   group('ExtractorGasto.extraer', () {
-    test('Extrae monto en letras y categoría', () {
-      final resultado = ExtractorGasto.extraer(
-        'Gasté quince euros en alimentación',
-      );
+    // ── Monto digital ──
 
-      expect(resultado.monto, 15);
-      expect(resultado.categoria, 'Alimentación');
+    test('monto digital con "mil"', () {
+      final gasto = ExtractorGasto.extraer('mercado 50 mil pesos');
+      expect(gasto.monto, 50000);
     });
 
-    test('Extrae monto en letras con miles', () {
-      final resultado = ExtractorGasto.extraer(
-        'Pagué dos mil quinientos pesos por el mercado',
-      );
-
-      expect(resultado.monto, 2500);
-      expect(resultado.categoria, 'Alimentación');
+    test('monto digital simple', () {
+      final gasto = ExtractorGasto.extraer('comida 12000 pesos');
+      expect(gasto.monto, 12000);
     });
 
-    test('Extrae monto en dígitos', () {
-      final resultado = ExtractorGasto.extraer(
-        'Compré un almuerzo por 15000 pesos',
-      );
-
-      expect(resultado.monto, 15000);
+    test('monto con "k"', () {
+      final gasto = ExtractorGasto.extraer('taxi 25k');
+      expect(gasto.monto, 25000);
     });
 
-    test('Extrae método de pago tarjeta de crédito', () {
-      final resultado = ExtractorGasto.extraer(
-        'Gasté cincuenta mil en el mercado con tarjeta de crédito',
-      );
-
-      expect(resultado.metodoPago, 'Tarjeta de crédito');
+    test('monto con puntos como separador de miles', () {
+      final gasto = ExtractorGasto.extraer('algo 15.000 pesos');
+      expect(gasto.monto, 15000);
     });
 
-    test('Extrae método de pago efectivo', () {
-      final resultado = ExtractorGasto.extraer(
-        'Pagué diez mil por el taxi en efectivo',
-      );
+    // ── Monto en letras ──
 
-      expect(resultado.metodoPago, 'Efectivo');
-      expect(resultado.categoria, 'Transporte');
+    test('monto en letras: quinientos', () {
+      final gasto = ExtractorGasto.extraer('gaste quinientos en el mercado');
+      expect(gasto.monto, 500);
     });
 
-    test('Extrae fecha mencionada el diez de agosto', () {
-      final resultado = ExtractorGasto.extraer(
-        'Gasté cinco mil el diez de agosto en un café',
-      );
-
-      expect(resultado.fecha, matches(RegExp(r'^\d{4}-08-10$')));
+    test('monto en letras: cincuenta mil', () {
+      final gasto = ExtractorGasto.extraer('pague cincuenta mil');
+      expect(gasto.monto, 50000);
     });
 
-    test('Extrae fecha numérica', () {
-      final resultado = ExtractorGasto.extraer(
-        'Pagué 30000 pesos en farmacia el 05/12/2025',
-      );
-
-      expect(resultado.fecha, '2025-12-05');
-      expect(resultado.categoria, 'Salud');
+    test('monto en letras: treinta y cinco', () {
+      final gasto = ExtractorGasto.extraer('algo de treinta y cinco');
+      expect(gasto.monto, 35);
     });
 
-    test('Usa fecha de hoy si no menciona fecha', () {
-      final resultado = ExtractorGasto.extraer(
-        'Compré pan por cinco mil',
-      );
+    // ── Input vacío / sin monto ──
 
+    test('input vacío', () {
+      final gasto = ExtractorGasto.extraer('');
+      expect(gasto.monto, 0);
+    });
+
+    test('solo texto sin monto numérico', () {
+      final gasto = ExtractorGasto.extraer('mercado');
+      expect(gasto.monto, 0);
+    });
+
+    // ── Categoría ──
+
+    test('categoría: Alimentación por "mercado"', () {
+      final gasto = ExtractorGasto.extraer('mercado 50 mil');
+      expect(gasto.categoria, 'Alimentación');
+    });
+
+    test('categoría: Transporte por "taxi"', () {
+      final gasto = ExtractorGasto.extraer('taxi 15000');
+      expect(gasto.categoria, 'Transporte');
+    });
+
+    test('categoría: Salud por "farmacia"', () {
+      final gasto = ExtractorGasto.extraer('farmacia 20000');
+      expect(gasto.categoria, 'Salud');
+    });
+
+    test('categoría: Entretenimiento por "netflix"', () {
+      final gasto = ExtractorGasto.extraer('netflix 45000');
+      expect(gasto.categoria, 'Entretenimiento');
+    });
+
+    test('categoría default: Otros', () {
+      final gasto = ExtractorGasto.extraer('algo random 1000');
+      expect(gasto.categoria, 'Otros');
+    });
+
+    // ── Método de pago ──
+
+    test('método de pago: tarjeta de crédito', () {
+      final gasto = ExtractorGasto.extraer('mercado 50 mil tarjeta de crédito');
+      expect(gasto.metodoPago, 'Tarjeta de crédito');
+    });
+
+    test('método de pago: Nequi', () {
+      final gasto = ExtractorGasto.extraer('nequi 20000');
+      expect(gasto.metodoPago, 'Nequi');
+    });
+
+    test('método de pago: Efectivo', () {
+      final gasto = ExtractorGasto.extraer('algo 10000 efectivo');
+      expect(gasto.metodoPago, 'Efectivo');
+    });
+
+    test('método de pago default: Desconocido', () {
+      final gasto = ExtractorGasto.extraer('algo 10000');
+      expect(gasto.metodoPago, 'Desconocido');
+    });
+
+    // ── Fecha ──
+
+    test('fecha relativa: hoy', () {
+      final gasto = ExtractorGasto.extraer('almuerzo 15000 hoy');
+      final hoy = DateTime.now();
+      expect(gasto.fecha,
+          '${hoy.year}-${hoy.month.toString().padLeft(2, '0')}-${hoy.day.toString().padLeft(2, '0')}');
+    });
+
+    test('fecha relativa: ayer', () {
+      final gasto = ExtractorGasto.extraer('cena 20000 ayer');
+      final ayer = DateTime.now().subtract(const Duration(days: 1));
+      expect(gasto.fecha,
+          '${ayer.year}-${ayer.month.toString().padLeft(2, '0')}-${ayer.day.toString().padLeft(2, '0')}');
+    });
+
+    test('fecha explícita: 15 de agosto', () {
+      final gasto = ExtractorGasto.extraer('15 de agosto gaste 30000');
       final ahora = DateTime.now();
-      final esperado = '${ahora.year}-'
-          '${ahora.month.toString().padLeft(2, '0')}-'
-          '${ahora.day.toString().padLeft(2, '0')}';
-      expect(resultado.fecha, esperado);
+      final anio = ahora.month >= 8 ? ahora.year : ahora.year - 1;
+      expect(gasto.fecha, '$anio-08-15');
     });
 
-    test('Monto desconocido devuelve cero y categoría Otros', () {
-      final resultado = ExtractorGasto.extraer('hola mundo');
-
-      expect(resultado.monto, 0);
-      expect(resultado.categoria, 'Otros');
+    test('fecha numérica: 01/03/2025', () {
+      final gasto = ExtractorGasto.extraer('algo 01/03/2025 10000');
+      expect(gasto.fecha, '2025-03-01');
     });
 
-    test('Descripción se construye sin el monto', () {
-      final resultado = ExtractorGasto.extraer(
-        'Gasté veinte mil pesos en el supermercado',
+    // ── Descripción ──
+
+    test('descripción limpia de números y monedas', () {
+      final gasto = ExtractorGasto.extraer('mercado 50 mil pesos');
+      expect(gasto.descripcion, isNot(contains('50')));
+      expect(gasto.descripcion, isNot(contains('mil')));
+      expect(gasto.descripcion, isNot(contains('pesos')));
+    });
+
+    test('descripción capitalizada', () {
+      final gasto = ExtractorGasto.extraer('mercado 50 mil pesos');
+      expect(gasto.descripcion[0], gasto.descripcion[0].toUpperCase());
+    });
+
+    // ── Transcripción original ──
+
+    test('transcripción se conserva intacta', () {
+      final texto = 'Mercado 50 Mil Pesos';
+      final gasto = ExtractorGasto.extraer(texto);
+      expect(gasto.transcripcion, texto);
+    });
+
+    // ── Normalización de tildes ──
+
+    test('normaliza tildes correctamente', () {
+      final gasto = ExtractorGasto.extraer('caf\u00e9 5000');
+      expect(gasto.categoria, 'Alimentación');
+    });
+
+    // ── Flujo completo ──
+
+    test('flujo completo: frase compleja', () {
+      final gasto = ExtractorGasto.extraer(
+        'gaste cien mil pesos en el mercado con tarjeta de crédito hoy',
       );
-
-      expect(resultado.descripcion, isNotEmpty);
-      expect(resultado.descripcion.toLowerCase(), isNot(contains('veinte')));
+      expect(gasto.monto, 100000);
+      expect(gasto.categoria, 'Alimentación');
+      expect(gasto.metodoPago, 'Tarjeta de crédito');
     });
   });
 }

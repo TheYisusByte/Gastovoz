@@ -112,124 +112,345 @@ class _EditarScreenState extends State<EditarScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GastosProvider>();
+    final colorCategoria =
+        Constantes.coloresCategoria[_categoria] ?? Constantes.colorPrimario;
+    final iconoCategoria =
+        Constantes.iconosCategoria[_categoria] ?? Icons.help_outline;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Editar Gasto'),
-        centerTitle: true,
-        backgroundColor: Constantes.colorFondo,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
+      backgroundColor: Constantes.colorFondo,
+      body: Container(
+        decoration: const BoxDecoration(gradient: Constantes.gradienteFondo),
+        child: SafeArea(
+          bottom: false,
           child: Column(
             children: [
-              TextFormField(
-                controller: _montoController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Monto (\$)',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  final numero = int.tryParse((valor ?? '').trim());
-                  if (numero == null || numero <= 0) {
-                    return 'Ingresa un monto válido';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _categoria,
-                decoration: const InputDecoration(
-                  labelText: 'Categoría',
-                  border: OutlineInputBorder(),
-                ),
-                items: provider.categorias
-                    .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
-                    .toList(),
-                onChanged: (valor) => setState(() => _categoria = valor ?? _categoria),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _metodoPago,
-                decoration: const InputDecoration(
-                  labelText: 'Método de pago',
-                  border: OutlineInputBorder(),
-                ),
-                items: provider.metodosPago
-                    .map((met) => DropdownMenuItem(value: met, child: Text(met)))
-                    .toList(),
-                onChanged: (valor) => setState(() => _metodoPago = valor ?? _metodoPago),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _descripcionController,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Descripción',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  if ((valor ?? '').trim().isEmpty) {
-                    return 'La descripción es requerida';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _seleccionarFecha,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Fecha',
-                    border: OutlineInputBorder(),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today, size: 20),
-                      const SizedBox(width: 8),
-                      Text(Formateo.fecha(_fecha)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _guardar,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Constantes.colorPrimario,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: const Text(
-                        'Guardar',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Constantes.colorTarjeta,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 18,
+                          color: Constantes.colorTextoSecundario,
+                        ),
                       ),
                     ),
+                    const Spacer(),
+                    const Text(
+                      'Editar gasto',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Constantes.colorTextoPrimario,
+                      ),
+                    ),
+                    const Spacer(),
+                    const SizedBox(width: 36),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colorCategoria.withValues(alpha: 0.1),
+                            border: Border.all(
+                              color: colorCategoria.withValues(alpha: 0.2),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            iconoCategoria,
+                            size: 32,
+                            color: colorCategoria,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        _CampoFormulario(
+                          controlador: _montoController,
+                          etiqueta: 'Monto (\$)',
+                          icono: Icons.payments_rounded,
+                          tipoTeclado: TextInputType.number,
+                          validador: (valor) {
+                            final numero = int.tryParse((valor ?? '').trim());
+                            if (numero == null || numero <= 0) {
+                              return 'Ingresa un monto válido';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _CampoSelector(
+                          etiqueta: 'Categoría',
+                          icono: iconoCategoria,
+                          colorIcono: colorCategoria,
+                          valor: _categoria,
+                          opciones: provider.categorias,
+                          onSeleccionado: (valor) => setState(() => _categoria = valor),
+                        ),
+                        const SizedBox(height: 16),
+                        _CampoSelector(
+                          etiqueta: 'Método de pago',
+                          icono: Icons.credit_card_rounded,
+                          colorIcono: Constantes.colorPrimario,
+                          valor: _metodoPago,
+                          opciones: provider.metodosPago,
+                          onSeleccionado: (valor) => setState(() => _metodoPago = valor),
+                        ),
+                        const SizedBox(height: 16),
+                        _CampoFormulario(
+                          controlador: _descripcionController,
+                          etiqueta: 'Descripción',
+                          icono: Icons.notes_rounded,
+                          maxLength: 200,
+                          validador: (valor) {
+                            if ((valor ?? '').trim().isEmpty) {
+                              return 'La descripción es requerida';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        GestureDetector(
+                          onTap: _seleccionarFecha,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: Constantes.colorFondoSuperior,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 20,
+                                  color: Constantes.colorPrimario.withValues(alpha: 0.7),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  Formateo.fecha(_fecha),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: Constantes.colorTextoPrimario,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 20,
+                                  color: Constantes.colorTextoTerciario,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Cancelar'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: _guardar,
+                                child: const Text('Guardar'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: const BorderSide(color: Constantes.colorPrimario),
-                      ),
-                      child: const Text(
-                        'Cancelar',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CampoFormulario extends StatelessWidget {
+  final TextEditingController controlador;
+  final String etiqueta;
+  final IconData icono;
+  final TextInputType? tipoTeclado;
+  final int? maxLength;
+  final String? Function(String?)? validador;
+
+  const _CampoFormulario({
+    required this.controlador,
+    required this.etiqueta,
+    required this.icono,
+    this.tipoTeclado,
+    this.maxLength,
+    this.validador,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controlador,
+      keyboardType: tipoTeclado,
+      maxLength: maxLength,
+      validator: validador,
+      style: const TextStyle(
+        fontSize: 15,
+        color: Constantes.colorTextoPrimario,
+      ),
+      decoration: InputDecoration(
+        labelText: etiqueta,
+        prefixIcon: Icon(
+          icono,
+          size: 20,
+          color: Constantes.colorPrimario.withValues(alpha: 0.6),
+        ),
+      ),
+    );
+  }
+}
+
+class _CampoSelector extends StatelessWidget {
+  final String etiqueta;
+  final IconData icono;
+  final Color colorIcono;
+  final String valor;
+  final List<String> opciones;
+  final ValueChanged<String> onSeleccionado;
+
+  const _CampoSelector({
+    required this.etiqueta,
+    required this.icono,
+    required this.colorIcono,
+    required this.valor,
+    required this.opciones,
+    required this.onSeleccionado,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _mostrarSelector(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+          color: Constantes.colorFondoSuperior,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Constantes.colorBorde, width: 0.5),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icono,
+              size: 20,
+              color: colorIcono.withValues(alpha: 0.7),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    etiqueta,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Constantes.colorTextoTerciario,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    valor,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Constantes.colorTextoPrimario,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: Constantes.colorTextoTerciario,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _mostrarSelector(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Constantes.colorTarjetaElevada,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Constantes.colorBorde,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              etiqueta,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Constantes.colorTextoPrimario,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...opciones.map((opcion) => ListTile(
+                  title: Text(
+                    opcion,
+                    style: const TextStyle(color: Constantes.colorTextoPrimario),
+                  ),
+                  trailing: valor == opcion
+                      ? const Icon(Icons.check_rounded, color: Constantes.colorPrimario)
+                      : null,
+                  onTap: () {
+                    onSeleccionado(opcion);
+                    Navigator.pop(context);
+                  },
+                )),
+            const SizedBox(height: 8),
+          ],
         ),
       ),
     );

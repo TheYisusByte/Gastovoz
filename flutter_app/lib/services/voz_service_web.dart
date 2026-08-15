@@ -62,7 +62,7 @@ class VozService {
     _error = null;
     _completador = null;
 
-    reconocedor.lang = 'es-ES';
+    reconocedor.lang = 'es-CO';
     reconocedor.interimResults = true;
     reconocedor.continuous = true;
 
@@ -71,15 +71,25 @@ class VozService {
       final resultados = speechEvent.results;
       if (resultados.length == 0) return;
 
-      final ultimo = resultados.item(resultados.length - 1);
-      if (ultimo.length == 0) return;
+      final buffer = StringBuffer();
 
-      final transcript = ultimo.item(0).transcript;
-      if (ultimo.isFinal) {
-        _textoFinal += transcript;
-        _textoParcial = '';
+      for (var i = 0; i < resultados.length; i++) {
+        final resultado = resultados.item(i);
+        if (resultado.length == 0) continue;
+
+        final transcript = resultado.item(0).transcript;
+        if (resultado.isFinal) {
+          buffer.write(transcript);
+        }
+      }
+
+      _textoFinal = buffer.toString();
+
+      final ultimo = resultados.item(resultados.length - 1);
+      if (ultimo.length > 0 && !ultimo.isFinal) {
+        _textoParcial = ultimo.item(0).transcript;
       } else {
-        _textoParcial = transcript;
+        _textoParcial = '';
       }
     }).toJS;
 
@@ -90,7 +100,8 @@ class VozService {
     }).toJS;
 
     reconocedor.onend = ((web.Event _) {
-      _completar(_textoFinal.trim());
+      final combinado = '${_textoFinal.trim()} ${_textoParcial.trim()}'.trim();
+      _completar(combinado.isEmpty ? null : combinado);
     }).toJS;
 
     try {
@@ -116,9 +127,10 @@ class VozService {
 
     final texto = await _completador!.future.timeout(
       const Duration(seconds: 5),
-      onTimeout: () => _textoFinal.trim().isEmpty
-          ? _textoParcial.trim()
-          : _textoFinal.trim(),
+      onTimeout: () {
+        final combinado = '${_textoFinal.trim()} ${_textoParcial.trim()}'.trim();
+        return combinado.isEmpty ? null : combinado;
+      },
     );
 
     _textoFinal = '';

@@ -1,9 +1,53 @@
-node_modules/
-dist/
-.env
-uploads/*
-!uploads/.gitkeep
-data/gastos.db
-*.log
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+.flutter-plugins-dependencies
+
+# Android
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+
+# Web
+flutter_web_build/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+
+# OS
 .DS_Store
 Thumbs.db
+*.log
+
+# Environment
+.env
+.env.local
+
+# Build
+*.apk
+*.aab
+*.ipa
+*.app
+
+# Temporary
+*.tmp
+*.bak

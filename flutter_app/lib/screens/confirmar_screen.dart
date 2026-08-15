@@ -20,141 +20,274 @@ class ConfirmarScreen extends StatelessWidget {
       );
     }
 
+    final colorCategoria =
+        Constantes.coloresCategoria[gasto.categoria] ?? Constantes.colorPrimario;
+    final iconoCategoria =
+        Constantes.iconosCategoria[gasto.categoria] ?? Icons.help_outline;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gasto Detectado'),
-        centerTitle: true,
-        backgroundColor: Constantes.colorFondo,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Card(
-              color: Constantes.colorTarjeta,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
+      backgroundColor: Constantes.colorFondo,
+      body: Container(
+        decoration: const BoxDecoration(gradient: Constantes.gradienteFondo),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
                   children: [
-                    _FilaGasto(
-                      icono: Icons.payments_outlined,
-                      titulo: 'Monto',
-                      valor: Formateo.moneda(gasto.monto),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Constantes.colorTarjeta,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 18,
+                          color: Constantes.colorTextoSecundario,
+                        ),
+                      ),
                     ),
-                    _FilaGasto(
-                      icono: Constantes.iconosCategoria[gasto.categoria] ?? Icons.help_outline,
-                      titulo: 'Categoría',
-                      valor: gasto.categoria,
+                    const Spacer(),
+                    const Text(
+                      'Confirmar gasto',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Constantes.colorTextoPrimario,
+                      ),
                     ),
-                    _FilaGasto(
-                      icono: Icons.credit_card,
-                      titulo: 'Método de pago',
-                      valor: gasto.metodoPago,
+                    const Spacer(),
+                    const SizedBox(width: 36),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+                  child: Column(
+                    children: [
+                      // Icono grande de categoría
+                      Container(
+                        width: 88,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colorCategoria.withValues(alpha: 0.1),
+                          border: Border.all(
+                            color: colorCategoria.withValues(alpha: 0.2),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          iconoCategoria,
+                          size: 40,
+                          color: colorCategoria,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Monto
+                      Text(
+                        Formateo.moneda(gasto.monto),
+                        style: const TextStyle(
+                          fontSize: 44,
+                          fontWeight: FontWeight.w800,
+                          color: Constantes.colorTextoPrimario,
+                          letterSpacing: -1.5,
+                          height: 1.0,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+
+                      // Categoría badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: colorCategoria.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          gasto.categoria,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: colorCategoria,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+
+                      // Detalles
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Constantes.colorTarjeta,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                        ),
+                        child: Column(
+                          children: [
+                            _FilaDetalle(
+                              icono: Icons.credit_card_rounded,
+                              titulo: 'Método de pago',
+                              valor: gasto.metodoPago,
+                            ),
+                            const _Separador(),
+                            _FilaDetalle(
+                              icono: Icons.notes_rounded,
+                              titulo: 'Descripción',
+                              valor: gasto.descripcion,
+                            ),
+                            const _Separador(),
+                            _FilaDetalle(
+                              icono: Icons.calendar_today_rounded,
+                              titulo: 'Fecha',
+                              valor: Formateo.fecha(gasto.fecha),
+                              esUltimo: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Botones de acción
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                decoration: const BoxDecoration(
+                  color: Constantes.colorFondo,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const EditarScreen()),
+                          );
+                        },
+                        child: const Text('Editar'),
+                      ),
                     ),
-                    _FilaGasto(
-                      icono: Icons.notes,
-                      titulo: 'Descripción',
-                      valor: gasto.descripcion,
-                    ),
-                    _FilaGasto(
-                      icono: Icons.calendar_today,
-                      titulo: 'Fecha',
-                      valor: Formateo.fecha(gasto.fecha),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          final exito = await provider.guardarDetectado(gasto);
+                          if (context.mounted) {
+                            if (exito) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Gasto guardado'),
+                                ),
+                              );
+                              Navigator.pop(context);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(provider.error ?? 'Error al guardar'),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        child: const Text('Confirmar'),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const Spacer(),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final exito = await provider.guardarDetectado(gasto);
-                      if (context.mounted) {
-                        if (exito) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Gasto guardado correctamente')),
-                          );
-                          Navigator.pop(context);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(provider.error ?? 'Error al guardar')),
-                          );
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Constantes.colorPrimario,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Text(
-                      'Confirmar',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const EditarScreen()),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: const BorderSide(color: Constantes.colorPrimario),
-                    ),
-                    child: const Text(
-                      'Editar',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _FilaGasto extends StatelessWidget {
+class _FilaDetalle extends StatelessWidget {
   final IconData icono;
   final String titulo;
   final String valor;
+  final bool esUltimo;
 
-  const _FilaGasto({
+  const _FilaDetalle({
     required this.icono,
     required this.titulo,
     required this.valor,
+    this.esUltimo = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.only(bottom: esUltimo ? 0 : 16),
       child: Row(
         children: [
-          Icon(icono, size: 28, color: Constantes.colorPrimario),
-          const SizedBox(width: 12),
-          Text(
-            '$titulo: ',
-            style: const TextStyle(color: Constantes.colorTextoSecundario),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Constantes.colorPrimario.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icono,
+              size: 18,
+              color: Constantes.colorPrimario,
+            ),
           ),
+          const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              valor,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titulo,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Constantes.colorTextoTerciario,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  valor,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Constantes.colorTextoPrimario,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Separador extends StatelessWidget {
+  const _Separador();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 1,
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Constantes.colorBorde.withValues(alpha: 0.5),
       ),
     );
   }

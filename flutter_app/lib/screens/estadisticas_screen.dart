@@ -10,47 +10,80 @@ class EstadisticasScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Gastos del mes',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          const _TarjetaTotal(),
-          const SizedBox(height: 12),
-          const _TarjetaCategoriaPrincipal(),
-          const SizedBox(height: 12),
-          const _TarjetaTotalGastos(),
-          const SizedBox(height: 12),
-          const _PorCategoria(),
-        ],
+    return Container(
+      decoration: const BoxDecoration(gradient: Constantes.gradienteFondo),
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          children: [
+            const Text(
+              'Estadísticas',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: Constantes.colorTextoPrimario,
+                letterSpacing: -0.8,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Resumen de tus gastos',
+              style: TextStyle(
+                fontSize: 14,
+                color: Constantes.colorTextoTerciario,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const _HeroCard(),
+            const SizedBox(height: 12),
+            const _FilaStats(),
+            const SizedBox(height: 12),
+            const _PorCategoria(),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _TarjetaTotal extends StatelessWidget {
-  const _TarjetaTotal();
+class _HeroCard extends StatelessWidget {
+  const _HeroCard();
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GastosProvider>();
     final total = provider.estadisticas?.totalMes ?? 0;
 
-    return _Tarjeta(
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        gradient: Constantes.gradientePrimario,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: Constantes.sombraPrimaria,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Total',
-            style: TextStyle(color: Constantes.colorTextoSecundario),
+            'Total del mes',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Color(0x990F0E0C),
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             Formateo.moneda(total),
-            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F0E0C),
+              letterSpacing: -1.5,
+              height: 1.0,
+            ),
           ),
         ],
       ),
@@ -58,69 +91,93 @@ class _TarjetaTotal extends StatelessWidget {
   }
 }
 
-class _TarjetaCategoriaPrincipal extends StatelessWidget {
-  const _TarjetaCategoriaPrincipal();
+class _FilaStats extends StatelessWidget {
+  const _FilaStats();
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GastosProvider>();
     final stats = provider.estadisticas;
+    final totalGastos = stats?.totalGastos ?? 0;
     final categoria = stats?.categoriaPrincipal ?? 'N/A';
-    final monto = stats?.montoCategoriaPrincipal ?? 0;
-    final icono = Constantes.iconosCategoria[categoria] ?? Icons.help_outline;
     final color = Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
 
-    return _Tarjeta(
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: color.withValues(alpha: 0.2),
-            child: Icon(icono, color: color),
+    return Row(
+      children: [
+        Expanded(
+          child: _StatCard(
+            icono: Icons.receipt_long_rounded,
+            etiqueta: 'Gastos',
+            valor: '$totalGastos',
+            color: Constantes.colorPrimario,
           ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Categoría principal',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Constantes.colorTextoSecundario,
-                ),
-              ),
-              Text(
-                categoria,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                Formateo.moneda(monto),
-                style: const TextStyle(color: Constantes.colorTextoSecundario),
-              ),
-            ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _StatCard(
+            icono: Constantes.iconosCategoria[categoria] ?? Icons.category_rounded,
+            etiqueta: 'Principal',
+            valor: categoria,
+            color: color,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _TarjetaTotalGastos extends StatelessWidget {
-  const _TarjetaTotalGastos();
+class _StatCard extends StatelessWidget {
+  final IconData icono;
+  final String etiqueta;
+  final String valor;
+  final Color color;
+
+  const _StatCard({
+    required this.icono,
+    required this.etiqueta,
+    required this.valor,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<GastosProvider>();
-    final total = provider.estadisticas?.totalGastos ?? 0;
-
-    return _Tarjeta(
-      child: Row(
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Constantes.colorTarjeta,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Constantes.colorBorde, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.receipt_long, color: Constantes.colorPrimario),
-          const SizedBox(width: 12),
-          Text('Total de gastos: '),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icono, size: 18, color: color),
+          ),
+          const SizedBox(height: 14),
           Text(
-            '$total',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            valor,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Constantes.colorTextoPrimario,
+              letterSpacing: -0.3,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            etiqueta,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Constantes.colorTextoTerciario,
+            ),
           ),
         ],
       ),
@@ -137,10 +194,18 @@ class _PorCategoria extends StatelessWidget {
     final mapa = provider.estadisticas?.gastosPorCategoria ?? {};
 
     if (mapa.isEmpty) {
-      return const Center(
-        child: Text(
-          'No hay gastos este mes',
-          style: TextStyle(color: Constantes.colorTextoTerciario),
+      return Container(
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          color: Constantes.colorTarjeta,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Constantes.colorBorde, width: 0.5),
+        ),
+        child: const Center(
+          child: Text(
+            'Sin datos este mes',
+            style: TextStyle(color: Constantes.colorTextoTerciario),
+          ),
         ),
       );
     }
@@ -149,65 +214,86 @@ class _PorCategoria extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final maximo = ordenadas.first.value;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: ordenadas.map((entrada) {
-        final categoria = entrada.key;
-        final monto = entrada.value.round();
-        final porcentaje = maximo > 0 ? (entrada.value / maximo) * 100 : 0.0;
-        final icono = Constantes.iconosCategoria[categoria] ?? Icons.help_outline;
-        final color = Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Constantes.colorTarjeta,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Constantes.colorBorde, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Por categoría',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Constantes.colorTextoPrimario,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ...ordenadas.map((entrada) {
+            final categoria = entrada.key;
+            final monto = entrada.value.round();
+            final porcentaje = maximo > 0 ? (entrada.value / maximo) : 0.0;
+            final icono = Constantes.iconosCategoria[categoria] ?? Icons.help_outline;
+            final color = Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(icono, size: 18, color: color),
-                      const SizedBox(width: 6),
-                      Text(categoria),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(icono, size: 14, color: color),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          categoria,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: Constantes.colorTextoSecundario,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        Formateo.moneda(monto),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Constantes.colorTextoPrimario,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
                     ],
                   ),
-                  Text(
-                    Formateo.moneda(monto),
-                    style: const TextStyle(fontSize: 14),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: porcentaje,
+                      minHeight: 5,
+                      backgroundColor: Constantes.colorBorde,
+                      valueColor: AlwaysStoppedAnimation(color),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: porcentaje / 100,
-                  minHeight: 8,
-                  backgroundColor: Constantes.colorBorde,
-                  valueColor: AlwaysStoppedAnimation(color),
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _Tarjeta extends StatelessWidget {
-  final Widget child;
-
-  const _Tarjeta({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Constantes.colorTarjeta,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+            );
+          }),
+        ],
+      ),
     );
   }
 }
