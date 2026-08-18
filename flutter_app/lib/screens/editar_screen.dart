@@ -18,6 +18,7 @@ class _EditarScreenState extends State<EditarScreen> {
   late final TextEditingController _descripcionController;
   String _categoria = '';
   String _metodoPago = '';
+  String _subMetodoPago = '';
   String _fecha = '';
 
   @override
@@ -39,6 +40,7 @@ class _EditarScreenState extends State<EditarScreen> {
     _metodoPago = gasto?.metodoPago ??
         detectado?.metodoPago ??
         (provider.metodosPago.isNotEmpty ? provider.metodosPago.first : '');
+    _subMetodoPago = gasto?.subMetodoPago ?? detectado?.subMetodoPago ?? '';
     _fecha = gasto?.fecha ?? detectado?.fecha ?? Formateo.fechaHoy();
   }
 
@@ -84,6 +86,7 @@ class _EditarScreenState extends State<EditarScreen> {
       'monto': monto,
       'categoria': _categoria,
       'metodo_pago': _metodoPago,
+      'sub_metodo_pago': _metodoPago == 'Billetera digital' ? _subMetodoPago : '',
       'descripcion': _descripcionController.text.trim(),
       'fecha': _fecha,
     };
@@ -214,8 +217,24 @@ class _EditarScreenState extends State<EditarScreen> {
                           colorIcono: Constantes.colorPrimario,
                           valor: _metodoPago,
                           opciones: provider.metodosPago,
-                          onSeleccionado: (valor) => setState(() => _metodoPago = valor),
+                          onSeleccionado: (valor) => setState(() {
+                            _metodoPago = valor;
+                            if (valor != 'Billetera digital') {
+                              _subMetodoPago = '';
+                            }
+                          }),
                         ),
+                        if (_metodoPago == 'Billetera digital') ...[
+                          const SizedBox(height: 16),
+                          _CampoSelector(
+                            etiqueta: 'Billetera digital',
+                            icono: Icons.account_balance_wallet_rounded,
+                            colorIcono: Constantes.colorPrimario,
+                            valor: _subMetodoPago.isNotEmpty ? _subMetodoPago : 'Seleccionar',
+                            opciones: Constantes.billeterasDigitales,
+                            onSeleccionado: (valor) => setState(() => _subMetodoPago = valor),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         _CampoFormulario(
                           controlador: _descripcionController,

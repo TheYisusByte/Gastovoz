@@ -22,11 +22,17 @@ class Constantes {
     'Tarjeta de crédito',
     'Tarjeta débito',
     'Transferencia',
+    'Billetera digital',
+  ];
+
+  static const List<String> billeterasDigitales = [
     'Nequi',
     'Daviplata',
     'Bancolombia',
-    'Otro',
-    'Desconocido',
+    'RappiPay',
+    'Mercado Pago',
+    'PayPal',
+    'Nu',
   ];
 
   static const Map<String, IconData> iconosCategoria = {

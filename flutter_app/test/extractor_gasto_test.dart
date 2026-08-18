@@ -88,9 +88,10 @@ void main() {
       expect(gasto.metodoPago, 'Tarjeta de crédito');
     });
 
-    test('método de pago: Nequi', () {
+    test('método de pago: Billetera digital (Nequi)', () {
       final gasto = ExtractorGasto.extraer('nequi 20000');
-      expect(gasto.metodoPago, 'Nequi');
+      expect(gasto.metodoPago, 'Billetera digital');
+      expect(gasto.subMetodoPago, 'Nequi');
     });
 
     test('método de pago: Efectivo', () {

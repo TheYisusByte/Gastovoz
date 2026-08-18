@@ -139,7 +139,9 @@ class ConfirmarScreen extends StatelessWidget {
                             _FilaDetalle(
                               icono: Icons.credit_card_rounded,
                               titulo: 'Método de pago',
-                              valor: gasto.metodoPago,
+                              valor: gasto.subMetodoPago.isNotEmpty
+                                  ? '${gasto.metodoPago} - ${gasto.subMetodoPago}'
+                                  : gasto.metodoPago,
                             ),
                             const _Separador(),
                             _FilaDetalle(

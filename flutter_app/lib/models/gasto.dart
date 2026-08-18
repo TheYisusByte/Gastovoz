@@ -5,6 +5,7 @@ class Gasto {
   final int monto;
   final String categoria;
   final String metodoPago;
+  final String subMetodoPago;
   final String descripcion;
   final String fecha;
   final String createdAt;
@@ -15,6 +16,7 @@ class Gasto {
     required this.monto,
     required this.categoria,
     required this.metodoPago,
+    this.subMetodoPago = '',
     required this.descripcion,
     required this.fecha,
     required this.createdAt,
@@ -27,6 +29,7 @@ class Gasto {
       monto: json['monto'] as int,
       categoria: json['categoria'] as String,
       metodoPago: json['metodo_pago'] as String,
+      subMetodoPago: json['sub_metodo_pago'] as String? ?? '',
       descripcion: json['descripcion'] as String,
       fecha: json['fecha'] as String,
       createdAt: json['created_at'] as String? ?? '',
@@ -40,6 +43,7 @@ class Gasto {
       'monto': monto,
       'categoria': categoria,
       'metodo_pago': metodoPago,
+      'sub_metodo_pago': subMetodoPago,
       'descripcion': descripcion,
       'fecha': fecha,
       'created_at': createdAt,
@@ -54,6 +58,7 @@ extension GastoDetectadoExt on Gasto {
       monto: monto,
       categoria: categoria,
       metodoPago: metodoPago,
+      subMetodoPago: subMetodoPago,
       descripcion: descripcion,
       fecha: fecha,
       transcripcion: '',

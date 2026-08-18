@@ -61,7 +61,9 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
     await flujo.detenerGrabacion();
     if (!mounted) return;
 
-    if (flujo.pasoActual == PasoFlujo.completado) {
+    if (flujo.pasoActual == PasoFlujo.subMetodoPago) {
+      _mostrarSelectorBilletera(flujo);
+    } else if (flujo.pasoActual == PasoFlujo.completado) {
       _navegarConfirmar(flujo);
     }
   }
@@ -72,7 +74,9 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
     _controladorTexto.clear();
 
     if (!mounted) return;
-    if (flujo.pasoActual == PasoFlujo.completado) {
+    if (flujo.pasoActual == PasoFlujo.subMetodoPago) {
+      _mostrarSelectorBilletera(flujo);
+    } else if (flujo.pasoActual == PasoFlujo.completado) {
       _navegarConfirmar(flujo);
     }
   }
@@ -85,6 +89,90 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
     flujo.reiniciar();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const ConfirmarScreen()),
+    );
+  }
+
+  void _mostrarSelectorBilletera(FlujoVozProvider flujo) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Constantes.colorTarjeta,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Constantes.colorBorde,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  '¿Cuál billetera digital?',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Constantes.colorTextoPrimario,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Selecciona la que usaste para pagar',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Constantes.colorTextoTerciario,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ...Constantes.billeterasDigitales.map((billetera) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        flujo.seleccionarSubMetodoPago(billetera);
+                        _navegarConfirmar(flujo);
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: Constantes.colorTarjetaElevada,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Constantes.colorBorde,
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Text(
+                          billetera,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Constantes.colorTextoPrimario,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -197,12 +285,12 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
                                     const SizedBox(width: 10),
                                     Flexible(
                                       child: Text(
-                                        flujo.transcripcionParcial.isNotEmpty
-                                            ? flujo.transcripcionParcial.trim()
+                                        flujo.textoEscuchando.isNotEmpty
+                                            ? flujo.textoEscuchando.trim()
                                             : 'Escuchando...',
                                         style: TextStyle(
                                           fontSize: 14,
-                                          fontStyle: flujo.transcripcionParcial.isEmpty
+                                          fontStyle: flujo.textoEscuchando.isEmpty
                                               ? FontStyle.italic
                                               : FontStyle.normal,
                                           color: Constantes.colorTextoSecundario,
@@ -338,6 +426,7 @@ class _PasoIcono extends StatelessWidget {
         etiqueta = 'Paso 2';
         break;
       case PasoFlujo.metodoPago:
+      case PasoFlujo.subMetodoPago:
         icono = Icons.credit_card_rounded;
         etiqueta = 'Paso 3';
         break;
@@ -409,10 +498,11 @@ class _MicButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grabando = flujo.grabando;
+    final inicializando = flujo.inicializando;
     final colorFondo = grabando ? const Color(0xFFEF4444) : Constantes.colorPrimario;
 
     final contenido = GestureDetector(
-      onTap: flujo.procesando
+      onTap: flujo.procesando || inicializando
           ? null
           : grabando
               ? onDetener
@@ -427,9 +517,11 @@ class _MicButton extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: grabando
-                ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
-                : [const Color(0xFFFCD34D), const Color(0xFFF59E0B)],
+            colors: inicializando
+                ? [const Color(0xFF78716C), const Color(0xFF57534E)]
+                : grabando
+                    ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
+                    : [const Color(0xFFFCD34D), const Color(0xFFF59E0B)],
           ),
           boxShadow: [
             BoxShadow(
@@ -439,11 +531,19 @@ class _MicButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
-          grabando ? Icons.mic_rounded : Icons.mic_none_rounded,
-          size: 36,
-          color: const Color(0xFF0F0E0C),
-        ),
+        child: inicializando
+            ? const Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: Color(0xFF0F0E0C),
+                ),
+              )
+            : Icon(
+                grabando ? Icons.mic_rounded : Icons.mic_none_rounded,
+                size: 36,
+                color: const Color(0xFF0F0E0C),
+              ),
       ),
     );
 

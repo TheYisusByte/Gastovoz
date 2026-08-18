@@ -26,6 +26,8 @@ class VozService {
   static String? _error;
   static Completer<String?>? _completador;
 
+  static Function(String)? onTextoParcial;
+
   static _SpeechRecognition? _crearReconocedor() {
     const nombres = ['SpeechRecognition', 'webkitSpeechRecognition'];
     for (final nombre in nombres) {
@@ -91,6 +93,8 @@ class VozService {
       } else {
         _textoParcial = '';
       }
+
+      onTextoParcial?.call(_textoParcial.isNotEmpty ? _textoParcial : _textoFinal);
     }).toJS;
 
     reconocedor.onerror = ((web.Event evento) {

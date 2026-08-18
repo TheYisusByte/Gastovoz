@@ -8,6 +8,7 @@ import 'providers/grabacion_provider.dart';
 import 'screens/estadisticas_screen.dart';
 import 'screens/historial_screen.dart';
 import 'screens/inicio_screen.dart';
+import 'services/voz_service.dart';
 import 'widgets/navegacion_inferior.dart';
 
 Future<void> main() async {
@@ -187,6 +188,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<GastosProvider>().cargarDatosIniciales();
+      VozService.inicializar();
     });
   }
 

@@ -1,0 +1,5 @@
+-keep class com.sun.jna.** { *; }
+-keep class org.vosk.** { *; }
+-keep class android.os.** { *; }
+-dontwarn java.awt.**
+-keep class java.awt.** { *; }

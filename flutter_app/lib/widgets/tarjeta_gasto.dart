@@ -119,7 +119,9 @@ class TarjetaGasto extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      gasto.metodoPago,
+                      gasto.subMetodoPago.isNotEmpty
+                          ? '${gasto.metodoPago} - ${gasto.subMetodoPago}'
+                          : gasto.metodoPago,
                       style: const TextStyle(
                         fontSize: 11,
                         color: Constantes.colorTextoTerciario,

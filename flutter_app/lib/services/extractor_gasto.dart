@@ -7,6 +7,9 @@ class ExtractorGasto {
     final texto = _normalizar(transcripcion);
     final monto = _extraerMonto(texto);
     final metodoPago = _extraerMetodoPago(texto);
+    final subMetodoPago = metodoPago == 'Billetera digital'
+        ? _extraerSubMetodoPago(texto)
+        : '';
     final fecha = _extraerFecha(texto);
     final categoria = _extraerCategoria(texto);
     final descripcion = _construirDescripcion(texto);
@@ -15,6 +18,7 @@ class ExtractorGasto {
       monto: monto,
       categoria: categoria,
       metodoPago: metodoPago,
+      subMetodoPago: subMetodoPago,
       descripcion: descripcion,
       fecha: fecha,
       transcripcion: transcripcion,
@@ -27,6 +31,10 @@ class ExtractorGasto {
 
   static String extraerMetodoPago(String transcripcion) {
     return _extraerMetodoPago(_normalizar(transcripcion));
+  }
+
+  static String extraerSubMetodoPago(String transcripcion) {
+    return _extraerSubMetodoPago(_normalizar(transcripcion));
   }
 
   static String extraerCategoria(String transcripcion) {
@@ -161,9 +169,16 @@ class ExtractorGasto {
       {'patron': 'efectivo', 'metodo': 'Efectivo'},
       {'patron': 'transferencia', 'metodo': 'Transferencia'},
       {'patron': 'transferi', 'metodo': 'Transferencia'},
-      {'patron': 'nequi', 'metodo': 'Nequi'},
-      {'patron': 'daviplata', 'metodo': 'Daviplata'},
-      {'patron': 'bancolombia', 'metodo': 'Bancolombia'},
+      {'patron': 'nequi', 'metodo': 'Billetera digital'},
+      {'patron': 'daviplata', 'metodo': 'Billetera digital'},
+      {'patron': 'bancolombia', 'metodo': 'Billetera digital'},
+      {'patron': 'rappipay', 'metodo': 'Billetera digital'},
+      {'patron': 'rappi', 'metodo': 'Billetera digital'},
+      {'patron': 'mercado pago', 'metodo': 'Billetera digital'},
+      {'patron': 'mercadopago', 'metodo': 'Billetera digital'},
+      {'patron': 'paypal', 'metodo': 'Billetera digital'},
+      {'patron': 'nu', 'metodo': 'Billetera digital'},
+      {'patron': 'billetera', 'metodo': 'Billetera digital'},
     ];
 
     for (final regla in reglas) {
@@ -172,6 +187,19 @@ class ExtractorGasto {
       }
     }
     return 'Desconocido';
+  }
+
+  static String _extraerSubMetodoPago(String texto) {
+    final marcas = [
+      'nequi', 'daviplata', 'bancolombia', 'rappipay', 'rappi',
+      'mercado pago', 'mercadopago', 'paypal', 'nu',
+    ];
+    for (final marca in marcas) {
+      if (texto.contains(marca)) {
+        return marca[0].toUpperCase() + marca.substring(1);
+      }
+    }
+    return '';
   }
 
   // ------------------------------------------------------------------
@@ -184,6 +212,7 @@ class ExtractorGasto {
         'alimentacion', 'supermercado', 'mercado', 'comida', 'restaurante',
         'almuerzo', 'cena', 'desayuno', 'pan', 'leche', 'fruta', 'verdura',
         'tienda', 'corrientazo', 'domicilio', 'mercancia', 'cafe', 'lonchera',
+        'pizza', 'perro', 'hamburguesa', 'salchipapa', 'arroz chino',
       ],
       'Transporte': [
         'taxi', 'bus', 'buseta', 'transporte', 'gasolina', 'parqueadero',
@@ -205,6 +234,7 @@ class ExtractorGasto {
       'Entretenimiento': [
         'cine', 'pelicula', 'concierto', 'fiesta', 'videojuego',
         'streaming', 'netflix', 'spotify', 'partido', 'salida', 'cerveza',
+        'bar', 'piscina', 'teatro', 'evento',
       ],
       'Tecnología': [
         'celular', 'telefono', 'datos', 'computador', 'audifonos',
@@ -306,11 +336,12 @@ class ExtractorGasto {
     ].join('|');
     final monedas = 'pesos|euros|dolares|dólares|libras|bolivares';
     final genericas = 'con|en|por|un|una|el|la|los|las|de|del|gaste|gasto|pague|pago|gasteen|pagué|pagamos|compramos|compra|compre|hoy|ayer';
+    final metodosPago = 'nequi|daviplata|bancolombia|rappipay|rappi|mercadopago|paypal|nu|efectivo|tarjeta|credito|debito|transferencia|billetera|digital';
 
     final textoLimpio = texto
         .replaceAll(RegExp(r'\d[\d.,]*(mil|millones|million|k)?'), '')
         .replaceAll(RegExp(r'(?:el\s+)?(?:primero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|veintiuno|veintidos|veintitres|veinticuatro|veinticinco|veintiseis|veintisiete|veintiocho|veintinueve|treinta)\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)'), '')
-        .replaceAll(RegExp('\\b($numerosEnLetras|$monedas|$genericas)\\b'), ' ')
+        .replaceAll(RegExp('\\b($numerosEnLetras|$monedas|$genericas|$metodosPago)\\b'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 

@@ -5,11 +5,12 @@ import '../services/extractor_gasto.dart';
 import '../services/formateo.dart';
 import '../services/voz_service.dart';
 
-enum PasoFlujo { descripcion, monto, metodoPago, completado }
+enum PasoFlujo { descripcion, monto, metodoPago, subMetodoPago, completado }
 
 class FlujoVozProvider extends ChangeNotifier {
   PasoFlujo _pasoActual = PasoFlujo.descripcion;
   bool _grabando = false;
+  bool _inicializando = false;
   bool _procesando = false;
   String? _error;
   int _segundos = 0;
@@ -18,10 +19,13 @@ class FlujoVozProvider extends ChangeNotifier {
   String _categoriaDetectada = '';
   int _respuestaMonto = 0;
   String _respuestaMetodoPago = '';
+  String _respuestaSubMetodoPago = '';
   String _transcripcionParcial = '';
+  String _textoEscuchando = '';
 
   PasoFlujo get pasoActual => _pasoActual;
   bool get grabando => _grabando;
+  bool get inicializando => _inicializando;
   bool get procesando => _procesando;
   String? get error => _error;
   int get segundos => _segundos;
@@ -31,6 +35,8 @@ class FlujoVozProvider extends ChangeNotifier {
   String get categoriaDetectada => _categoriaDetectada;
   int get respuestaMonto => _respuestaMonto;
   String get respuestaMetodoPago => _respuestaMetodoPago;
+  String get respuestaSubMetodoPago => _respuestaSubMetodoPago;
+  String get textoEscuchando => _textoEscuchando;
 
   String get preguntaActual {
     switch (_pasoActual) {
@@ -40,6 +46,8 @@ class FlujoVozProvider extends ChangeNotifier {
         return '¿Cuánto pagaste?';
       case PasoFlujo.metodoPago:
         return '¿Con qué pagaste?';
+      case PasoFlujo.subMetodoPago:
+        return '¿Cuál billetera digital?';
       case PasoFlujo.completado:
         return '';
     }
@@ -52,7 +60,9 @@ class FlujoVozProvider extends ChangeNotifier {
       case PasoFlujo.monto:
         return 'Ej: "50 mil pesos", "20000"';
       case PasoFlujo.metodoPago:
-        return 'Ej: "nequi", "efectivo", "tarjeta"';
+        return 'Ej: "efectivo", "tarjeta", "billetera digital"';
+      case PasoFlujo.subMetodoPago:
+        return 'Selecciona una opción abajo';
       case PasoFlujo.completado:
         return '';
     }
@@ -66,11 +76,16 @@ class FlujoVozProvider extends ChangeNotifier {
       case PasoFlujo.monto:
         return 2;
       case PasoFlujo.metodoPago:
+      case PasoFlujo.subMetodoPago:
         return 3;
       case PasoFlujo.completado:
         return 3;
     }
   }
+
+  bool get necesitaSubMetodoPago =>
+      _respuestaMetodoPago == 'Billetera digital' &&
+      _respuestaSubMetodoPago.isEmpty;
 
   GastoDetectado? construirGasto() {
     if (_respuestaMonto <= 0) return null;
@@ -86,6 +101,7 @@ class FlujoVozProvider extends ChangeNotifier {
       metodoPago: _respuestaMetodoPago.isNotEmpty
           ? _respuestaMetodoPago
           : 'Desconocido',
+      subMetodoPago: _respuestaSubMetodoPago,
       descripcion: descripcion,
       fecha: fechaHoy,
       transcripcion: _transcripcionParcial,
@@ -98,8 +114,12 @@ class FlujoVozProvider extends ChangeNotifier {
     _transcripcionParcial = '';
 
     if (!VozService.disponible) {
+      _inicializando = true;
+      notifyListeners();
+
       final ok = await VozService.inicializar();
       if (!ok) {
+        _inicializando = false;
         _error = VozService.error ?? 'Reconocimiento de voz no disponible.';
         notifyListeners();
         return;
@@ -107,16 +127,23 @@ class FlujoVozProvider extends ChangeNotifier {
     }
 
     try {
+      VozService.onTextoParcial = (texto) {
+        _textoEscuchando = texto;
+        notifyListeners();
+      };
       await VozService.iniciar();
       if (VozService.error != null) {
+        _inicializando = false;
         _error = VozService.error;
         notifyListeners();
         return;
       }
+      _inicializando = false;
       _grabando = true;
       _segundos = 0;
       notifyListeners();
     } catch (e) {
+      _inicializando = false;
       _error = 'No se pudo iniciar el micrófono.';
       notifyListeners();
     }
@@ -126,6 +153,8 @@ class FlujoVozProvider extends ChangeNotifier {
     if (!_grabando) return;
     _grabando = false;
     _procesando = true;
+    VozService.onTextoParcial = null;
+    _textoEscuchando = '';
     notifyListeners();
 
     try {
@@ -167,6 +196,12 @@ class FlujoVozProvider extends ChangeNotifier {
     _procesarRespuesta(texto);
   }
 
+  void seleccionarSubMetodoPago(String subMetodo) {
+    _respuestaSubMetodoPago = subMetodo;
+    _pasoActual = PasoFlujo.completado;
+    notifyListeners();
+  }
+
   void _procesarRespuesta(String texto) {
     _transcripcionParcial += ' $texto';
 
@@ -188,6 +223,19 @@ class FlujoVozProvider extends ChangeNotifier {
         break;
       case PasoFlujo.metodoPago:
         _respuestaMetodoPago = ExtractorGasto.extraerMetodoPago(texto);
+        if (_respuestaMetodoPago == 'Billetera digital') {
+          _respuestaSubMetodoPago = ExtractorGasto.extraerSubMetodoPago(texto);
+          if (_respuestaSubMetodoPago.isNotEmpty) {
+            _pasoActual = PasoFlujo.completado;
+          } else {
+            _pasoActual = PasoFlujo.subMetodoPago;
+          }
+        } else {
+          _pasoActual = PasoFlujo.completado;
+        }
+        break;
+      case PasoFlujo.subMetodoPago:
+        _respuestaSubMetodoPago = texto.trim();
         _pasoActual = PasoFlujo.completado;
         break;
       case PasoFlujo.completado:
@@ -201,6 +249,7 @@ class FlujoVozProvider extends ChangeNotifier {
   void reiniciar() {
     _pasoActual = PasoFlujo.descripcion;
     _grabando = false;
+    _inicializando = false;
     _procesando = false;
     _error = null;
     _segundos = 0;
@@ -208,7 +257,10 @@ class FlujoVozProvider extends ChangeNotifier {
     _categoriaDetectada = '';
     _respuestaMonto = 0;
     _respuestaMetodoPago = '';
+    _respuestaSubMetodoPago = '';
     _transcripcionParcial = '';
+    _textoEscuchando = '';
+    VozService.onTextoParcial = null;
     notifyListeners();
   }
 

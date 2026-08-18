@@ -40,6 +40,7 @@ class AlmacenamientoLocal {
       monto: datos['monto'] as int,
       categoria: datos['categoria'] as String,
       metodoPago: datos['metodo_pago'] as String,
+      subMetodoPago: datos['sub_metodo_pago'] as String? ?? '',
       descripcion: datos['descripcion'] as String,
       fecha: datos['fecha'] as String,
       createdAt: existente.createdAt,
