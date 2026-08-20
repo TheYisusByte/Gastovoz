@@ -1,12 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/constantes.dart';
 import '../providers/gastos_provider.dart';
 import '../services/formateo.dart';
+import '../widgets/widgets_compartidos.dart';
 
-class EstadisticasScreen extends StatelessWidget {
+class EstadisticasScreen extends StatefulWidget {
   const EstadisticasScreen({super.key});
+
+  @override
+  State<EstadisticasScreen> createState() => _EstadisticasScreenState();
+}
+
+class _EstadisticasScreenState extends State<EstadisticasScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animControlador;
+  late final Animation<double> _fadeEntrada;
+
+  @override
+  void initState() {
+    super.initState();
+    _animControlador = AnimationController(
+      vsync: this,
+      duration: Constantes.duracionLenta,
+    );
+    _fadeEntrada = CurvedAnimation(
+      parent: _animControlador,
+      curve: Curves.easeOut,
+    );
+    _animControlador.forward();
+  }
+
+  @override
+  void dispose() {
+    _animControlador.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,32 +46,44 @@ class EstadisticasScreen extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+            Constantes.espacioL,
+            Constantes.espacioM,
+            Constantes.espacioL,
+            0,
+          ),
           children: [
-            const Text(
+            Text(
               'Estadísticas',
-              style: TextStyle(
-                fontSize: 28,
+              style: GoogleFonts.dmSans(
+                fontSize: Constantes.tamanoHeadline,
                 fontWeight: FontWeight.w800,
                 color: Constantes.colorTextoPrimario,
                 letterSpacing: -0.8,
               ),
             ),
-            const SizedBox(height: 4),
-            const Text(
+            const SizedBox(height: Constantes.espacioXS),
+            Text(
               'Resumen de tus gastos',
-              style: TextStyle(
-                fontSize: 14,
+              style: GoogleFonts.dmSans(
+                fontSize: Constantes.tamanoBody,
                 color: Constantes.colorTextoTerciario,
               ),
             ),
-            const SizedBox(height: 24),
-            const _HeroCard(),
-            const SizedBox(height: 12),
-            const _FilaStats(),
-            const SizedBox(height: 12),
-            const _PorCategoria(),
-            const SizedBox(height: 24),
+            const SizedBox(height: Constantes.espacioL),
+            FadeTransition(
+              opacity: _fadeEntrada,
+              child: Column(
+                children: [
+                  const _HeroCard(),
+                  const SizedBox(height: Constantes.espacioS),
+                  const _FilaStats(),
+                  const SizedBox(height: Constantes.espacioS),
+                  const _PorCategoria(),
+                  const SizedBox(height: Constantes.espacioL),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -57,30 +100,30 @@ class _HeroCard extends StatelessWidget {
     final total = provider.estadisticas?.totalMes ?? 0;
 
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(Constantes.espacioL),
       decoration: BoxDecoration(
         gradient: Constantes.gradientePrimario,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Constantes.radioXL),
         boxShadow: Constantes.sombraPrimaria,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Total del mes',
-            style: TextStyle(
-              fontSize: 14,
+            style: GoogleFonts.dmSans(
+              fontSize: Constantes.tamanoBody,
               fontWeight: FontWeight.w500,
-              color: Color(0x990F0E0C),
+              color: Constantes.colorSobrePrimarioBajo,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Constantes.espacioS),
           Text(
             Formateo.moneda(total),
-            style: const TextStyle(
+            style: GoogleFonts.dmSans(
               fontSize: 40,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F0E0C),
+              color: Constantes.colorSobrePrimario,
               letterSpacing: -1.5,
               height: 1.0,
             ),
@@ -100,7 +143,8 @@ class _FilaStats extends StatelessWidget {
     final stats = provider.estadisticas;
     final totalGastos = stats?.totalGastos ?? 0;
     final categoria = stats?.categoriaPrincipal ?? 'N/A';
-    final color = Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
+    final color =
+        Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
 
     return Row(
       children: [
@@ -112,7 +156,7 @@ class _FilaStats extends StatelessWidget {
             color: Constantes.colorPrimario,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: Constantes.espacioS),
         Expanded(
           child: _StatCard(
             icono: Constantes.iconosCategoria[categoria] ?? Icons.category_rounded,
@@ -142,28 +186,28 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(Constantes.espacioM),
       decoration: BoxDecoration(
         color: Constantes.colorTarjeta,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Constantes.radioL),
         border: Border.all(color: Constantes.colorBorde, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(Constantes.espacioS),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(Constantes.radioS),
             ),
             child: Icon(icono, size: 18, color: color),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Constantes.espacioM - 2),
           Text(
             valor,
-            style: const TextStyle(
-              fontSize: 18,
+            style: GoogleFonts.dmSans(
+              fontSize: Constantes.tamanoTitle,
               fontWeight: FontWeight.w700,
               color: Constantes.colorTextoPrimario,
               letterSpacing: -0.3,
@@ -174,8 +218,8 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             etiqueta,
-            style: const TextStyle(
-              fontSize: 12,
+            style: GoogleFonts.dmSans(
+              fontSize: Constantes.tamanoCaption,
               color: Constantes.colorTextoTerciario,
             ),
           ),
@@ -194,19 +238,10 @@ class _PorCategoria extends StatelessWidget {
     final mapa = provider.estadisticas?.gastosPorCategoria ?? {};
 
     if (mapa.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-          color: Constantes.colorTarjeta,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Constantes.colorBorde, width: 0.5),
-        ),
-        child: const Center(
-          child: Text(
-            'Sin datos este mes',
-            style: TextStyle(color: Constantes.colorTextoTerciario),
-          ),
-        ),
+      return const EstadoVacio(
+        icono: Icons.pie_chart_outline_rounded,
+        titulo: 'Sin datos este mes',
+        subtitulo: 'Registra gastos para ver tu desglose por categoría',
       );
     }
 
@@ -215,53 +250,56 @@ class _PorCategoria extends StatelessWidget {
     final maximo = ordenadas.first.value;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(Constantes.espacioL),
       decoration: BoxDecoration(
         color: Constantes.colorTarjeta,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(Constantes.radioL),
         border: Border.all(color: Constantes.colorBorde, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Por categoría',
-            style: TextStyle(
-              fontSize: 16,
+            style: GoogleFonts.dmSans(
+              fontSize: Constantes.tamanoTitle,
               fontWeight: FontWeight.w700,
               color: Constantes.colorTextoPrimario,
               letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: Constantes.espacioM),
           ...ordenadas.map((entrada) {
             final categoria = entrada.key;
             final monto = entrada.value.round();
             final porcentaje = maximo > 0 ? (entrada.value / maximo) : 0.0;
-            final icono = Constantes.iconosCategoria[categoria] ?? Icons.help_outline;
-            final color = Constantes.coloresCategoria[categoria] ?? Constantes.colorTextoTerciario;
+            final icono =
+                Constantes.iconosCategoria[categoria] ?? Icons.help_outline;
+            final color = Constantes.coloresCategoria[categoria] ??
+                Constantes.colorTextoTerciario;
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: Constantes.espacioM),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(Constantes.espacioS - 2),
                         decoration: BoxDecoration(
                           color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius:
+                              BorderRadius.circular(Constantes.radioS - 2),
                         ),
                         child: Icon(icono, size: 14, color: color),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: Constantes.espacioS + 2),
                       Expanded(
                         child: Text(
                           categoria,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: GoogleFonts.dmSans(
+                            fontSize: Constantes.tamanoBody,
                             fontWeight: FontWeight.w500,
                             color: Constantes.colorTextoSecundario,
                           ),
@@ -269,8 +307,8 @@ class _PorCategoria extends StatelessWidget {
                       ),
                       Text(
                         Formateo.moneda(monto),
-                        style: const TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.dmSans(
+                          fontSize: Constantes.tamanoBody,
                           fontWeight: FontWeight.w700,
                           color: Constantes.colorTextoPrimario,
                           letterSpacing: -0.2,
@@ -278,7 +316,7 @@ class _PorCategoria extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: Constantes.espacioS + 2),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(

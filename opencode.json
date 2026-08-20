@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "permission": {
+    "edit": "allow",
+    "webfetch": "allow",
+    "bash": {
+      "*": "ask",
+      "ls*": "allow",
+      "tree*": "allow",
+      "pwd*": "allow",
+      "date*": "allow",
+      "git *": "allow",
+      "python *": "allow",
+      "pip *": "allow",
+      "flutter *": "allow",
+      "dart *": "allow",
+      "rm -rf*": "deny",
+      "sudo*": "deny"
+    }
+  }
+}

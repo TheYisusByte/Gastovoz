@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/constantes.dart';
 import '../providers/gastos_provider.dart';
 import '../services/formateo.dart';
+import '../widgets/widgets_compartidos.dart';
 
 class EditarScreen extends StatefulWidget {
   const EditarScreen({super.key});
@@ -21,12 +24,16 @@ class _EditarScreenState extends State<EditarScreen> {
   String _subMetodoPago = '';
   String _fecha = '';
 
+  late final GastosProvider _provider;
+  bool _tieneGastoEditando = false;
+
   @override
   void initState() {
     super.initState();
-    final provider = context.read<GastosProvider>();
-    final gasto = provider.gastoEditando;
-    final detectado = provider.gastoDetectado;
+    _provider = context.read<GastosProvider>();
+    final gasto = _provider.gastoEditando;
+    final detectado = _provider.gastoDetectado;
+    _tieneGastoEditando = gasto != null;
 
     _montoController = TextEditingController(
       text: (gasto?.monto ?? detectado?.monto)?.toString() ?? '',
@@ -36,10 +43,10 @@ class _EditarScreenState extends State<EditarScreen> {
     );
     _categoria = gasto?.categoria ??
         detectado?.categoria ??
-        (provider.categorias.isNotEmpty ? provider.categorias.first : '');
+        (_provider.categorias.isNotEmpty ? _provider.categorias.first : '');
     _metodoPago = gasto?.metodoPago ??
         detectado?.metodoPago ??
-        (provider.metodosPago.isNotEmpty ? provider.metodosPago.first : '');
+        (_provider.metodosPago.isNotEmpty ? _provider.metodosPago.first : '');
     _subMetodoPago = gasto?.subMetodoPago ?? detectado?.subMetodoPago ?? '';
     _fecha = gasto?.fecha ?? detectado?.fecha ?? Formateo.fechaHoy();
   }
@@ -52,6 +59,7 @@ class _EditarScreenState extends State<EditarScreen> {
   }
 
   Future<void> _seleccionarFecha() async {
+    HapticFeedback.lightImpact();
     final ahora = DateTime.now();
     final inicial = _fecha.isNotEmpty ? DateTime.parse(_fecha) : ahora;
 
@@ -71,16 +79,48 @@ class _EditarScreenState extends State<EditarScreen> {
     }
   }
 
+  Future<void> _eliminar() async {
+    final gasto = _provider.gastoEditando;
+    if (gasto == null) return;
+
+    final confirmar = await mostrarDialogoEliminar(context);
+    if (!confirmar) return;
+    if (!mounted) return;
+
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final exito = await _provider.eliminarGasto(gasto.id);
+
+    if (!mounted) return;
+
+    if (exito) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Gasto eliminado correctamente')),
+      );
+      navigator.popUntil((route) => route.isFirst);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(content: Text(_provider.error ?? 'Error al eliminar el gasto')),
+      );
+    }
+  }
+
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
 
     final monto = int.tryParse(_montoController.text.trim()) ?? 0;
     if (monto <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El monto es inválido o no es un número positivo')),
+        const SnackBar(
+          content: Text('El monto es inválido o no es un número positivo'),
+        ),
       );
       return;
     }
+
+    HapticFeedback.mediumImpact();
 
     final datos = {
       'monto': monto,
@@ -106,15 +146,60 @@ class _EditarScreenState extends State<EditarScreen> {
       );
       navigator.popUntil((route) => route.isFirst);
     } else {
-      messenger.showSnackBar(
-        SnackBar(content: Text(mensajeError)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(mensajeError)));
     }
+  }
+
+  Future<void> _seleccionarCategoria() async {
+    HapticFeedback.lightImpact();
+    final provider = context.read<GastosProvider>();
+    final seleccion = await mostrarSelectorLista<String>(
+      context: context,
+      titulo: 'Categoría',
+      items: provider.categorias,
+      nombre: (c) => c,
+      valorActual: _categoria,
+      iconoPersonalizado: (c) => Icon(
+        Constantes.iconosCategoria[c] ?? Icons.help_outline,
+        size: 20,
+        color: Constantes.coloresCategoria[c] ?? Constantes.colorTextoTerciario,
+      ),
+    );
+    if (seleccion != null) setState(() => _categoria = seleccion);
+  }
+
+  Future<void> _seleccionarMetodoPago() async {
+    HapticFeedback.lightImpact();
+    final provider = context.read<GastosProvider>();
+    final seleccion = await mostrarSelectorLista<String>(
+      context: context,
+      titulo: 'Método de pago',
+      items: provider.metodosPago,
+      nombre: (m) => m,
+      valorActual: _metodoPago,
+    );
+    if (seleccion != null) {
+      setState(() {
+        _metodoPago = seleccion;
+        if (seleccion != 'Billetera digital') _subMetodoPago = '';
+      });
+    }
+  }
+
+  Future<void> _seleccionarBilletera() async {
+    HapticFeedback.lightImpact();
+    final seleccion = await mostrarSelectorLista<String>(
+      context: context,
+      titulo: 'Billetera digital',
+      items: Constantes.billeterasDigitales,
+      nombre: (b) => b,
+      valorActual: _subMetodoPago.isNotEmpty ? _subMetodoPago : null,
+    );
+    if (seleccion != null) setState(() => _subMetodoPago = seleccion);
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<GastosProvider>();
     final colorCategoria =
         Constantes.coloresCategoria[_categoria] ?? Constantes.colorPrimario;
     final iconoCategoria =
@@ -128,44 +213,18 @@ class _EditarScreenState extends State<EditarScreen> {
           bottom: false,
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Constantes.colorTarjeta,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Constantes.colorBorde, width: 0.5),
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_rounded,
-                          size: 18,
-                          color: Constantes.colorTextoSecundario,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    const Text(
-                      'Editar gasto',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Constantes.colorTextoPrimario,
-                      ),
-                    ),
-                    const Spacer(),
-                    const SizedBox(width: 36),
-                  ],
+                BarraNavegacionSuperior(
+                  titulo: _tieneGastoEditando ? 'Editar gasto' : 'Nuevo gasto',
+                  onVolver: () => Navigator.pop(context),
                 ),
-              ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    Constantes.espacioL,
+                    Constantes.espacioL,
+                    Constantes.espacioL,
+                    0,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -187,7 +246,7 @@ class _EditarScreenState extends State<EditarScreen> {
                             color: colorCategoria,
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: Constantes.espacioL),
                         _CampoFormulario(
                           controlador: _montoController,
                           etiqueta: 'Monto (\$)',
@@ -201,41 +260,35 @@ class _EditarScreenState extends State<EditarScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Constantes.espacioM),
                         _CampoSelector(
                           etiqueta: 'Categoría',
                           icono: iconoCategoria,
                           colorIcono: colorCategoria,
                           valor: _categoria,
-                          opciones: provider.categorias,
-                          onSeleccionado: (valor) => setState(() => _categoria = valor),
+                          onTap: _seleccionarCategoria,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Constantes.espacioM),
                         _CampoSelector(
                           etiqueta: 'Método de pago',
                           icono: Icons.credit_card_rounded,
                           colorIcono: Constantes.colorPrimario,
                           valor: _metodoPago,
-                          opciones: provider.metodosPago,
-                          onSeleccionado: (valor) => setState(() {
-                            _metodoPago = valor;
-                            if (valor != 'Billetera digital') {
-                              _subMetodoPago = '';
-                            }
-                          }),
+                          onTap: _seleccionarMetodoPago,
                         ),
                         if (_metodoPago == 'Billetera digital') ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: Constantes.espacioM),
                           _CampoSelector(
                             etiqueta: 'Billetera digital',
                             icono: Icons.account_balance_wallet_rounded,
                             colorIcono: Constantes.colorPrimario,
-                            valor: _subMetodoPago.isNotEmpty ? _subMetodoPago : 'Seleccionar',
-                            opciones: Constantes.billeterasDigitales,
-                            onSeleccionado: (valor) => setState(() => _subMetodoPago = valor),
+                            valor: _subMetodoPago.isNotEmpty
+                                ? _subMetodoPago
+                                : 'Seleccionar',
+                            onTap: _seleccionarBilletera,
                           ),
                         ],
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Constantes.espacioM),
                         _CampoFormulario(
                           controlador: _descripcionController,
                           etiqueta: 'Descripción',
@@ -248,28 +301,36 @@ class _EditarScreenState extends State<EditarScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Constantes.espacioM),
                         GestureDetector(
                           onTap: _seleccionarFecha,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Constantes.espacioM,
+                              vertical: Constantes.espacioM,
+                            ),
                             decoration: BoxDecoration(
                               color: Constantes.colorFondoSuperior,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                              borderRadius:
+                                  BorderRadius.circular(Constantes.radioM),
+                              border: Border.all(
+                                color: Constantes.colorBorde,
+                                width: 0.5,
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.calendar_today_rounded,
                                   size: 20,
-                                  color: Constantes.colorPrimario.withValues(alpha: 0.7),
+                                  color: Constantes.colorPrimario
+                                      .withValues(alpha: 0.7),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: Constantes.espacioS + 4),
                                 Text(
                                   Formateo.fecha(_fecha),
-                                  style: const TextStyle(
-                                    fontSize: 15,
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: Constantes.tamanoBody,
                                     color: Constantes.colorTextoPrimario,
                                   ),
                                 ),
@@ -283,7 +344,7 @@ class _EditarScreenState extends State<EditarScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: Constantes.espacioXL),
                         Row(
                           children: [
                             Expanded(
@@ -292,7 +353,7 @@ class _EditarScreenState extends State<EditarScreen> {
                                 child: const Text('Cancelar'),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: Constantes.espacioS + 4),
                             Expanded(
                               child: ElevatedButton(
                                 onPressed: _guardar,
@@ -301,7 +362,27 @@ class _EditarScreenState extends State<EditarScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 32),
+                        if (_tieneGastoEditando) ...[
+                          const SizedBox(height: Constantes.espacioM),
+                          SizedBox(
+                            width: double.infinity,
+                            child: TextButton.icon(
+                              onPressed: _eliminar,
+                              icon: const Icon(Icons.delete_outline_rounded, color: Constantes.colorError),
+                              label: Text(
+                                'Eliminar gasto',
+                                style: GoogleFonts.dmSans(
+                                  color: Constantes.colorError,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: Constantes.espacioM),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: Constantes.espacioXXL),
                       ],
                     ),
                   ),
@@ -339,8 +420,8 @@ class _CampoFormulario extends StatelessWidget {
       keyboardType: tipoTeclado,
       maxLength: maxLength,
       validator: validador,
-      style: const TextStyle(
-        fontSize: 15,
+      style: GoogleFonts.dmSans(
+        fontSize: Constantes.tamanoBody,
         color: Constantes.colorTextoPrimario,
       ),
       decoration: InputDecoration(
@@ -360,27 +441,28 @@ class _CampoSelector extends StatelessWidget {
   final IconData icono;
   final Color colorIcono;
   final String valor;
-  final List<String> opciones;
-  final ValueChanged<String> onSeleccionado;
+  final VoidCallback onTap;
 
   const _CampoSelector({
     required this.etiqueta,
     required this.icono,
     required this.colorIcono,
     required this.valor,
-    required this.opciones,
-    required this.onSeleccionado,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => _mostrarSelector(context),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Constantes.espacioM,
+          vertical: Constantes.espacioM,
+        ),
         decoration: BoxDecoration(
           color: Constantes.colorFondoSuperior,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(Constantes.radioM),
           border: Border.all(color: Constantes.colorBorde, width: 0.5),
         ),
         child: Row(
@@ -390,23 +472,23 @@ class _CampoSelector extends StatelessWidget {
               size: 20,
               color: colorIcono.withValues(alpha: 0.7),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Constantes.espacioS + 4),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     etiqueta,
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: GoogleFonts.dmSans(
+                      fontSize: Constantes.tamanoCaption,
                       color: Constantes.colorTextoTerciario,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     valor,
-                    style: const TextStyle(
-                      fontSize: 15,
+                    style: GoogleFonts.dmSans(
+                      fontSize: Constantes.tamanoBody,
                       fontWeight: FontWeight.w600,
                       color: Constantes.colorTextoPrimario,
                     ),
@@ -419,56 +501,6 @@ class _CampoSelector extends StatelessWidget {
               size: 20,
               color: Constantes.colorTextoTerciario,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _mostrarSelector(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Constantes.colorTarjetaElevada,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Constantes.colorBorde,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              etiqueta,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Constantes.colorTextoPrimario,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ...opciones.map((opcion) => ListTile(
-                  title: Text(
-                    opcion,
-                    style: const TextStyle(color: Constantes.colorTextoPrimario),
-                  ),
-                  trailing: valor == opcion
-                      ? const Icon(Icons.check_rounded, color: Constantes.colorPrimario)
-                      : null,
-                  onTap: () {
-                    onSeleccionado(opcion);
-                    Navigator.pop(context);
-                  },
-                )),
-            const SizedBox(height: 8),
           ],
         ),
       ),

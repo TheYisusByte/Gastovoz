@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/constantes.dart';
 import '../providers/gastos_provider.dart';
-import '../widgets/tarjeta_gasto.dart';
+import '../widgets/widgets_compartidos.dart';
 import 'editar_screen.dart';
 
 class HistorialScreen extends StatefulWidget {
@@ -15,23 +17,38 @@ class HistorialScreen extends StatefulWidget {
   State<HistorialScreen> createState() => _HistorialScreenState();
 }
 
-class _HistorialScreenState extends State<HistorialScreen> {
-  final _buscarController = TextEditingController();
+class _HistorialScreenState extends State<HistorialScreen>
+    with SingleTickerProviderStateMixin {
   Timer? _debounce;
+  late final AnimationController _animControlador;
+  late final Animation<double> _fadeEntrada;
+
+  @override
+  void initState() {
+    super.initState();
+    _animControlador = AnimationController(
+      vsync: this,
+      duration: Constantes.duracionLenta,
+    );
+    _fadeEntrada = CurvedAnimation(
+      parent: _animControlador,
+      curve: Curves.easeOut,
+    );
+    _animControlador.forward();
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _buscarController.dispose();
+    _animControlador.dispose();
     super.dispose();
   }
 
-  void _aplicarBusqueda() {
+  void _aplicarBusqueda(String texto) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      final provider = context.read<GastosProvider>();
-      provider.aplicarFiltros(busqueda: _buscarController.text.trim());
+      context.read<GastosProvider>().aplicarFiltros(busqueda: texto.trim());
     });
   }
 
@@ -47,154 +64,97 @@ class _HistorialScreenState extends State<HistorialScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              padding: const EdgeInsets.fromLTRB(
+                Constantes.espacioL,
+                Constantes.espacioM,
+                Constantes.espacioL,
+                0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Historial',
-                    style: TextStyle(
-                      fontSize: 28,
+                    style: GoogleFonts.dmSans(
+                      fontSize: Constantes.tamanoHeadline,
                       fontWeight: FontWeight.w800,
                       color: Constantes.colorTextoPrimario,
                       letterSpacing: -0.8,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Constantes.colorTarjeta,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Constantes.colorBorde, width: 0.5),
-                    ),
-                    child: TextField(
-                      controller: _buscarController,
-                      onChanged: (_) => _aplicarBusqueda(),
-                      style: const TextStyle(
-                        color: Constantes.colorTextoPrimario,
-                        fontSize: 15,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Buscar gastos...',
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          size: 20,
-                          color: Constantes.colorTextoTerciario,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
+                  const SizedBox(height: Constantes.espacioM),
+                  CampoEntradaVoz(
+                    hintText: 'Buscar gastos...',
+                    icono: Icons.search_rounded,
+                    onEnviado: (texto) => _aplicarBusqueda(texto),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Constantes.espacioS + 4),
                   _FiltrosCategoria(provider: provider),
                 ],
               ),
             ),
             Expanded(
-              child: provider.cargandoDatosIniciales
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Constantes.colorPrimario,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : gastos.isEmpty
-                      ? Center(
-                          child: Container(
-                            margin: const EdgeInsets.all(40),
-                            padding: const EdgeInsets.all(40),
-                            decoration: BoxDecoration(
-                              color: Constantes.colorTarjeta,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Constantes.colorBorde, width: 0.5),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: Constantes.colorPrimario.withValues(alpha: 0.08),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.search_off_rounded,
-                                    size: 28,
-                                    color: Constantes.colorPrimario.withValues(alpha: 0.4),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                const Text(
-                                  'Sin resultados',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Constantes.colorTextoSecundario,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'No se encontraron gastos',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Constantes.colorTextoTerciario,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          itemCount: gastos.length,
-                          itemBuilder: (context, indice) {
-                            final gasto = gastos[indice];
-                            return TarjetaGasto(
-                              gasto: gasto,
-                              onTap: () {
-                                provider.cargarGastoParaEditar(gasto.id);
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const EditarScreen(),
-                                  ),
-                                );
-                              },
-                              onEliminar: () => _confirmarEliminar(context, gasto.id),
-                            );
-                          },
+              child: FadeTransition(
+                opacity: _fadeEntrada,
+                child: provider.cargandoDatosIniciales
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: Constantes.colorPrimario,
+                          strokeWidth: 2,
                         ),
+                      )
+                    : gastos.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(Constantes.espacioL),
+                            child: EstadoVacio(
+                              icono: Icons.search_off_rounded,
+                              titulo: 'Sin resultados',
+                              subtitulo:
+                                  'No se encontraron gastos con estos filtros',
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(
+                              Constantes.espacioL,
+                              Constantes.espacioS + 4,
+                              Constantes.espacioL,
+                              0,
+                            ),
+                            itemCount: gastos.length,
+                            itemBuilder: (context, indice) {
+                              final gasto = gastos[indice];
+                              return TarjetaGasto(
+                                monto: gasto.monto,
+                                categoria: gasto.categoria,
+                                descripcion: gasto.descripcion,
+                                fecha: '${gasto.categoria} · ${gasto.fecha}',
+                                metodoPago: gasto.subMetodoPago.isNotEmpty
+                                    ? '${gasto.metodoPago} - ${gasto.subMetodoPago}'
+                                    : gasto.metodoPago,
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  provider.cargarGastoParaEditar(gasto.id);
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const EditarScreen(),
+                                    ),
+                                  );
+                                },
+                                onEliminar: () async {
+                                  HapticFeedback.lightImpact();
+                                  final confirmar =
+                                      await mostrarDialogoEliminar(context);
+                                  if (confirmar && context.mounted) {
+                                    provider.eliminarGasto(gasto.id);
+                                  }
+                                },
+                              );
+                            },
+                          ),
+              ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _confirmarEliminar(BuildContext context, int id) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Eliminar gasto'),
-        content: const Text('¿Estás seguro de que quieres eliminar este gasto?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              context.read<GastosProvider>().eliminarGasto(id);
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: Constantes.colorError,
-            ),
-            child: const Text('Eliminar'),
-          ),
-        ],
       ),
     );
   }
@@ -208,52 +168,57 @@ class _FiltrosCategoria extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 36,
+      height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          _ChipFiltro(
-            etiqueta: provider.categoriaSeleccionada.isEmpty
+          ChipFiltro(
+            texto: provider.categoriaSeleccionada.isEmpty
                 ? 'Todas'
                 : provider.categoriaSeleccionada,
             activo: provider.categoriaSeleccionada.isNotEmpty,
-            onTap: () => _mostrarSelectorCategoria(context, provider),
+            onTap: () => _mostrarSelectorCategoria(context),
           ),
-          const SizedBox(width: 8),
-          _ChipFiltro(
-            etiqueta: provider.metodoPagoSeleccionado.isEmpty
+          const SizedBox(width: Constantes.espacioS),
+          ChipFiltro(
+            texto: provider.metodoPagoSeleccionado.isEmpty
                 ? 'Todos'
                 : provider.metodoPagoSeleccionado,
             activo: provider.metodoPagoSeleccionado.isNotEmpty,
-            onTap: () => _mostrarSelectorMetodo(context, provider),
+            onTap: () => _mostrarSelectorMetodo(context),
           ),
           if (provider.categoriaSeleccionada.isNotEmpty ||
               provider.metodoPagoSeleccionado.isNotEmpty) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: Constantes.espacioS),
             GestureDetector(
-              onTap: () => provider.aplicarFiltros(
-                categoria: '',
-                metodoPago: '',
-              ),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                provider.aplicarFiltros(
+                  categoria: '',
+                  metodoPago: '',
+                );
+              },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Constantes.espacioS + 4,
+                ),
                 decoration: BoxDecoration(
                   color: Constantes.colorError.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(100),
+                  borderRadius: BorderRadius.circular(Constantes.radioFull),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.close_rounded,
                       size: 14,
                       color: Constantes.colorError,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: Constantes.espacioXS),
                     Text(
                       'Limpiar',
-                      style: TextStyle(
-                        fontSize: 13,
+                      style: GoogleFonts.dmSans(
+                        fontSize: Constantes.tamanoLabel,
                         fontWeight: FontWeight.w600,
                         color: Constantes.colorError,
                       ),
@@ -268,158 +233,38 @@ class _FiltrosCategoria extends StatelessWidget {
     );
   }
 
-  void _mostrarSelectorCategoria(BuildContext context, GastosProvider provider) {
-    showModalBottomSheet(
+  Future<void> _mostrarSelectorCategoria(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final provider = context.read<GastosProvider>();
+    final seleccion = await mostrarSelectorLista<String>(
       context: context,
-      backgroundColor: Constantes.colorTarjetaElevada,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Constantes.colorBorde,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Categoría',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Constantes.colorTextoPrimario,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ...provider.categorias.map((cat) => ListTile(
-                  title: Text(
-                    cat,
-                    style: const TextStyle(color: Constantes.colorTextoPrimario),
-                  ),
-                  trailing: provider.categoriaSeleccionada == cat
-                      ? const Icon(Icons.check_rounded, color: Constantes.colorPrimario)
-                      : null,
-                  onTap: () {
-                    provider.aplicarFiltros(categoria: cat);
-                    Navigator.pop(context);
-                  },
-                )),
-          ],
-        ),
+      titulo: 'Categoría',
+      items: provider.categorias,
+      nombre: (c) => c,
+      valorActual: provider.categoriaSeleccionada,
+      iconoPersonalizado: (c) => Icon(
+        Constantes.iconosCategoria[c] ?? Icons.help_outline,
+        size: 20,
+        color: Constantes.coloresCategoria[c] ?? Constantes.colorTextoTerciario,
       ),
     );
+    if (seleccion != null && context.mounted) {
+      provider.aplicarFiltros(categoria: seleccion);
+    }
   }
 
-  void _mostrarSelectorMetodo(BuildContext context, GastosProvider provider) {
-    showModalBottomSheet(
+  Future<void> _mostrarSelectorMetodo(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final provider = context.read<GastosProvider>();
+    final seleccion = await mostrarSelectorLista<String>(
       context: context,
-      backgroundColor: Constantes.colorTarjetaElevada,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Constantes.colorBorde,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Método de pago',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Constantes.colorTextoPrimario,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ...provider.metodosPago.map((met) => ListTile(
-                  title: Text(
-                    met,
-                    style: const TextStyle(color: Constantes.colorTextoPrimario),
-                  ),
-                  trailing: provider.metodoPagoSeleccionado == met
-                      ? const Icon(Icons.check_rounded, color: Constantes.colorPrimario)
-                      : null,
-                  onTap: () {
-                    provider.aplicarFiltros(metodoPago: met);
-                    Navigator.pop(context);
-                  },
-                )),
-          ],
-        ),
-      ),
+      titulo: 'Método de pago',
+      items: provider.metodosPago,
+      nombre: (m) => m,
+      valorActual: provider.metodoPagoSeleccionado,
     );
-  }
-}
-
-class _ChipFiltro extends StatelessWidget {
-  final String etiqueta;
-  final bool activo;
-  final VoidCallback onTap;
-
-  const _ChipFiltro({
-    required this.etiqueta,
-    required this.activo,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: activo
-              ? Constantes.colorPrimario.withValues(alpha: 0.1)
-              : Constantes.colorTarjeta,
-          borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-            color: activo
-                ? Constantes.colorPrimario.withValues(alpha: 0.3)
-                : Constantes.colorBorde,
-            width: 0.5,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              etiqueta,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: activo
-                    ? Constantes.colorPrimario
-                    : Constantes.colorTextoSecundario,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 16,
-              color: activo
-                  ? Constantes.colorPrimario
-                  : Constantes.colorTextoTerciario,
-            ),
-          ],
-        ),
-      ),
-    );
+    if (seleccion != null && context.mounted) {
+      provider.aplicarFiltros(metodoPago: seleccion);
+    }
   }
 }

@@ -3,6 +3,39 @@ import 'package:flutter/material.dart';
 class Constantes {
   Constantes._();
 
+  // ── Fuente ──
+  static const String nombreFuenteSplatink = 'Splatink';
+  static const String nombreFuenteUI = 'DM Sans';
+
+  // ── Espaciado (base 4px) ──
+  static const double espacioXS = 4;
+  static const double espacioS = 8;
+  static const double espacioM = 16;
+  static const double espacioL = 24;
+  static const double espacioXL = 32;
+  static const double espacioXXL = 48;
+
+  // ── Border Radius ──
+  static const double radioS = 10;
+  static const double radioM = 14;
+  static const double radioL = 20;
+  static const double radioXL = 24;
+  static const double radioFull = 100;
+
+  // ── Tipografía (tamaños) ──
+  static const double tamanoCaption = 12;
+  static const double tamanoLabel = 13;
+  static const double tamanoBody = 15;
+  static const double tamanoTitle = 18;
+  static const double tamanoHeadline = 28;
+  static const double tamanoDisplay = 44;
+
+  // ── Duraciones de animación ──
+  static const Duration duracionRapida = Duration(milliseconds: 150);
+  static const Duration duracionNormal = Duration(milliseconds: 250);
+  static const Duration duracionLenta = Duration(milliseconds: 400);
+
+  // ── Categorías ──
   static const List<String> categoriasPermitidas = [
     'Alimentación',
     'Transporte',
@@ -78,13 +111,21 @@ class Constantes {
   // Texto con jerarquía clara
   static const Color colorTextoPrimario = Color(0xFFFAFAF9);
   static const Color colorTextoSecundario = Color(0xFFD6D3D1);
-  static const Color colorTextoTerciario = Color(0xFF78716C);
+  static const Color colorTextoTerciario = Color(0xFF9CA3AF);
   static const Color colorTextoAcento = Color(0xFFFBBF24);
 
   // Semánticos
   static const Color colorExito = Color(0xFF4ADE80);
   static const Color colorError = Color(0xFFF87171);
   static const Color colorAdvertencia = Color(0xFFFBBF24);
+  static const Color colorGrabando = Color(0xFFEF4444);
+  static const Color colorGrabandoOscuro = Color(0xFFDC2626);
+  static const Color colorSobrePrimario = Color(0xFF0F0E0C);
+
+  // Opacidades sobre gradiente dorado
+  static const Color colorSobrePrimarioBajo = Color(0x990F0E0C);
+  static const Color colorSobrePrimarioMedio = Color(0xCC0F0E0C);
+  static const Color colorSobrePrimarioAlto = Color(0xE60F0E0C);
 
   // Sombras
   static const List<BoxShadow> sombraSutil = [
@@ -114,5 +155,53 @@ class Constantes {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [Color(0xFF1E1C19), Color(0xFF0F0E0C)],
+  );
+
+  // ── Estilos de tipografía reutilizables ──
+  static const TextStyle estiloDisplay = TextStyle(
+    fontFamily: nombreFuenteSplatink,
+    fontSize: 44,
+    fontWeight: FontWeight.w700,
+    color: colorTextoPrimario,
+    letterSpacing: 2,
+  );
+
+  static const TextStyle estiloHeadline = TextStyle(
+    fontFamily: nombreFuenteUI,
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    color: colorTextoPrimario,
+    letterSpacing: -0.8,
+    height: 1.1,
+  );
+
+  static const TextStyle estiloTitle = TextStyle(
+    fontFamily: nombreFuenteUI,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: colorTextoPrimario,
+    letterSpacing: -0.3,
+  );
+
+  static const TextStyle estiloBody = TextStyle(
+    fontFamily: nombreFuenteUI,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    color: colorTextoPrimario,
+  );
+
+  static const TextStyle estiloLabel = TextStyle(
+    fontFamily: nombreFuenteUI,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: colorTextoSecundario,
+    letterSpacing: -0.1,
+  );
+
+  static const TextStyle estiloCaption = TextStyle(
+    fontFamily: nombreFuenteUI,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: colorTextoTerciario,
   );
 }

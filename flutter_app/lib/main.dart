@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'config/constantes.dart';
 import 'providers/gastos_provider.dart';
 import 'providers/grabacion_provider.dart';
-import 'screens/estadisticas_screen.dart';
-import 'screens/historial_screen.dart';
-import 'screens/inicio_screen.dart';
-import 'services/voz_service.dart';
-import 'widgets/navegacion_inferior.dart';
+import 'screens/intro_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,7 +51,7 @@ class GastoVozApp extends StatelessWidget {
           error: Constantes.colorError,
         ),
         scaffoldBackgroundColor: Constantes.colorFondo,
-        fontFamily: 'Inter',
+        fontFamily: GoogleFonts.dmSans().fontFamily,
         cardTheme: CardThemeData(
           color: Constantes.colorTarjeta,
           elevation: 0,
@@ -96,11 +93,11 @@ class GastoVozApp extends StatelessWidget {
             borderSide: const BorderSide(color: Constantes.colorError, width: 1),
           ),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          hintStyle: const TextStyle(
+          hintStyle: GoogleFonts.dmSans(
             color: Constantes.colorTextoTerciario,
             fontSize: 15,
           ),
-          labelStyle: const TextStyle(
+          labelStyle: GoogleFonts.dmSans(
             color: Constantes.colorTextoTerciario,
             fontSize: 15,
           ),
@@ -168,47 +165,7 @@ class GastoVozApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const PantallaPrincipal(),
-    );
-  }
-}
-
-class PantallaPrincipal extends StatefulWidget {
-  const PantallaPrincipal({super.key});
-
-  @override
-  State<PantallaPrincipal> createState() => _PantallaPrincipalState();
-}
-
-class _PantallaPrincipalState extends State<PantallaPrincipal> {
-  int _indice = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<GastosProvider>().cargarDatosIniciales();
-      VozService.inicializar();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pantallas = [
-      const InicioScreen(),
-      const HistorialScreen(),
-      const EstadisticasScreen(),
-    ];
-
-    return Scaffold(
-      body: IndexedStack(
-        index: _indice,
-        children: pantallas,
-      ),
-      bottomNavigationBar: NavegacionInferior(
-        indiceActual: _indice,
-        onChanged: (indice) => setState(() => _indice = indice),
-      ),
+      home: const IntroScreen(),
     );
   }
 }

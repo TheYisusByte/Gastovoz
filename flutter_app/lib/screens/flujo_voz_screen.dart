@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../config/constantes.dart';
 import '../providers/flujo_voz_provider.dart';
 import '../providers/gastos_provider.dart';
 import '../services/formateo.dart';
+import '../widgets/widgets_compartidos.dart';
 import 'confirmar_screen.dart';
 
 class FlujoVozScreen extends StatefulWidget {
@@ -18,35 +21,32 @@ class FlujoVozScreen extends StatefulWidget {
 
 class _FlujoVozScreenState extends State<FlujoVozScreen>
     with SingleTickerProviderStateMixin {
-  final _controladorTexto = TextEditingController();
-  final _focusNode = FocusNode();
   Timer? _temporizador;
-  late AnimationController _animacionPulso;
+  late final AnimationController _animPulso;
 
   @override
   void initState() {
     super.initState();
-    _animacionPulso = AnimationController(
+    _animPulso = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: Constantes.duracionLenta,
     );
   }
 
   @override
   void dispose() {
     _temporizador?.cancel();
-    _controladorTexto.dispose();
-    _focusNode.dispose();
-    _animacionPulso.dispose();
+    _animPulso.dispose();
     super.dispose();
   }
 
   void _iniciarGrabacion(FlujoVozProvider flujo) async {
+    HapticFeedback.mediumImpact();
     await flujo.iniciarGrabacion();
     if (!mounted) return;
 
     if (flujo.grabando) {
-      _animacionPulso.repeat(reverse: true);
+      _animPulso.repeat(reverse: true);
       _temporizador = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         flujo.incrementarSegundos();
@@ -55,9 +55,10 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
   }
 
   void _detenerGrabacion(FlujoVozProvider flujo) async {
+    HapticFeedback.mediumImpact();
     _temporizador?.cancel();
-    _animacionPulso.stop();
-    _animacionPulso.reset();
+    _animPulso.stop();
+    _animPulso.reset();
     await flujo.detenerGrabacion();
     if (!mounted) return;
 
@@ -68,11 +69,10 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
     }
   }
 
-  void _enviarTexto(FlujoVozProvider flujo) async {
-    if (_controladorTexto.text.trim().isEmpty) return;
-    await flujo.procesarTextoManual(_controladorTexto.text);
-    _controladorTexto.clear();
-
+  void _enviarTexto(FlujoVozProvider flujo, String texto) async {
+    if (texto.trim().isEmpty) return;
+    HapticFeedback.lightImpact();
+    await flujo.procesarTextoManual(texto);
     if (!mounted) return;
     if (flujo.pasoActual == PasoFlujo.subMetodoPago) {
       _mostrarSelectorBilletera(flujo);
@@ -92,88 +92,18 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
     );
   }
 
-  void _mostrarSelectorBilletera(FlujoVozProvider flujo) {
-    showModalBottomSheet(
+  void _mostrarSelectorBilletera(FlujoVozProvider flujo) async {
+    HapticFeedback.lightImpact();
+    final seleccion = await mostrarSelectorLista<String>(
       context: context,
-      backgroundColor: Constantes.colorTarjeta,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Constantes.colorBorde,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  '¿Cuál billetera digital?',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Constantes.colorTextoPrimario,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Selecciona la que usaste para pagar',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Constantes.colorTextoTerciario,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                ...Constantes.billeterasDigitales.map((billetera) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        flujo.seleccionarSubMetodoPago(billetera);
-                        _navegarConfirmar(flujo);
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Constantes.colorTarjetaElevada,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Constantes.colorBorde,
-                            width: 0.5,
-                          ),
-                        ),
-                        child: Text(
-                          billetera,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Constantes.colorTextoPrimario,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        );
-      },
+      titulo: '¿Cuál billetera digital?',
+      items: Constantes.billeterasDigitales,
+      nombre: (b) => b,
     );
+    if (seleccion != null && mounted) {
+      flujo.seleccionarSubMetodoPago(seleccion);
+      _navegarConfirmar(flujo);
+    }
   }
 
   @override
@@ -194,121 +124,65 @@ class _FlujoVozScreenState extends State<FlujoVozScreen>
                       paso: flujo.pasoNumero,
                       total: flujo.totalPasos,
                       onCerrar: () {
+                        HapticFeedback.lightImpact();
                         flujo.reiniciar();
                         Navigator.pop(context);
                       },
                     ),
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+                        padding: const EdgeInsets.fromLTRB(
+                          Constantes.espacioL,
+                          0,
+                          Constantes.espacioL,
+                          0,
+                        ),
                         child: Column(
                           children: [
-                            const SizedBox(height: 32),
+                            const SizedBox(height: Constantes.espacioXL),
                             _PasoIcono(paso: flujo.pasoActual),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: Constantes.espacioL),
                             Text(
                               flujo.preguntaActual,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 24,
+                              style: GoogleFonts.dmSans(
+                                fontSize: Constantes.tamanoHeadline,
                                 fontWeight: FontWeight.w700,
                                 color: Constantes.colorTextoPrimario,
                                 letterSpacing: -0.5,
                                 height: 1.2,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: Constantes.espacioS + 2),
                             Text(
                               flujo.hintPaso,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 14,
+                              style: GoogleFonts.dmSans(
+                                fontSize: Constantes.tamanoBody,
                                 color: Constantes.colorTextoTerciario,
                               ),
                             ),
-                            const SizedBox(height: 40),
-                            _MicButton(
+                            const SizedBox(height: Constantes.espacioXL),
+                            _BotonMic(
                               flujo: flujo,
-                              animacion: _animacionPulso,
+                              animacion: _animPulso,
                               onIniciar: () => _iniciarGrabacion(flujo),
                               onDetener: () => _detenerGrabacion(flujo),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: Constantes.espacioL),
                             if (flujo.error != null)
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: Constantes.colorError.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Constantes.colorError.withValues(alpha: 0.2),
-                                    width: 0.5,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.error_outline,
-                                        color: Constantes.colorError, size: 18),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        flujo.error!,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: Constantes.colorError,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              _BannerError(mensaje: flujo.error!),
                             if (flujo.grabando)
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: Constantes.colorPrimario.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: Constantes.colorError,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Flexible(
-                                      child: Text(
-                                        flujo.textoEscuchando.isNotEmpty
-                                            ? flujo.textoEscuchando.trim()
-                                            : 'Escuchando...',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontStyle: flujo.textoEscuchando.isEmpty
-                                              ? FontStyle.italic
-                                              : FontStyle.normal,
-                                          color: Constantes.colorTextoSecundario,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              _BannerEscuchando(
+                                texto: flujo.textoEscuchando,
                               ),
-                            _CampoTexto(
-                              controlador: _controladorTexto,
-                              focusNode: _focusNode,
-                              hint: 'Escribe tu respuesta',
-                              onEnviar: () => _enviarTexto(flujo),
+                            CampoEntradaVoz(
+                              hintText: 'Escribe tu respuesta',
+                              onEnviado: (texto) => _enviarTexto(flujo, texto),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: Constantes.espacioL),
                             _ResumenPasos(flujo: flujo),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: Constantes.espacioL),
                           ],
                         ),
                       ),
@@ -338,7 +212,12 @@ class _BarraProgreso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(
+        Constantes.espacioM,
+        Constantes.espacioS,
+        Constantes.espacioM,
+        0,
+      ),
       child: Column(
         children: [
           Row(
@@ -346,16 +225,19 @@ class _BarraProgreso extends StatelessWidget {
               GestureDetector(
                 onTap: onCerrar,
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: Constantes.colorTarjeta,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Constantes.colorBorde, width: 0.5),
+                    borderRadius: BorderRadius.circular(Constantes.radioS),
+                    border: Border.all(
+                      color: Constantes.colorBorde,
+                      width: 0.5,
+                    ),
                   ),
                   child: const Icon(
                     Icons.close_rounded,
-                    size: 18,
+                    size: 20,
                     color: Constantes.colorTextoSecundario,
                   ),
                 ),
@@ -363,25 +245,27 @@ class _BarraProgreso extends StatelessWidget {
               const Spacer(),
               Text(
                 '$paso de $total',
-                style: const TextStyle(
-                  fontSize: 13,
+                style: GoogleFonts.dmSans(
+                  fontSize: Constantes.tamanoLabel,
                   fontWeight: FontWeight.w600,
                   color: Constantes.colorTextoTerciario,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Constantes.espacioM),
           Row(
             children: List.generate(total, (i) {
               final activo = i < paso;
               final actual = i == paso - 1;
               return Expanded(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
+                  duration: Constantes.duracionNormal,
                   curve: Curves.easeOutCubic,
                   height: 3,
-                  margin: i < total - 1 ? const EdgeInsets.only(right: 4) : null,
+                  margin: i < total - 1
+                      ? const EdgeInsets.only(right: Constantes.espacioXS)
+                      : null,
                   decoration: BoxDecoration(
                     color: activo
                         ? Constantes.colorPrimario
@@ -390,7 +274,8 @@ class _BarraProgreso extends StatelessWidget {
                     boxShadow: actual
                         ? [
                             BoxShadow(
-                              color: Constantes.colorPrimario.withValues(alpha: 0.4),
+                              color: Constantes.colorPrimario
+                                  .withValues(alpha: 0.4),
                               blurRadius: 8,
                             ),
                           ]
@@ -464,14 +349,14 @@ class _PasoIcono extends StatelessWidget {
           child: Icon(
             icono,
             size: 32,
-            color: const Color(0xFF0F0E0C),
+            color: Constantes.colorSobrePrimario,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Constantes.espacioS + 4),
         Text(
           etiqueta,
-          style: const TextStyle(
-            fontSize: 12,
+          style: GoogleFonts.dmSans(
+            fontSize: Constantes.tamanoCaption,
             fontWeight: FontWeight.w600,
             color: Constantes.colorTextoTerciario,
             letterSpacing: 0.5,
@@ -482,13 +367,13 @@ class _PasoIcono extends StatelessWidget {
   }
 }
 
-class _MicButton extends StatelessWidget {
+class _BotonMic extends StatelessWidget {
   final FlujoVozProvider flujo;
   final Animation<double> animacion;
   final VoidCallback onIniciar;
   final VoidCallback onDetener;
 
-  const _MicButton({
+  const _BotonMic({
     required this.flujo,
     required this.animacion,
     required this.onIniciar,
@@ -499,7 +384,6 @@ class _MicButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final grabando = flujo.grabando;
     final inicializando = flujo.inicializando;
-    final colorFondo = grabando ? const Color(0xFFEF4444) : Constantes.colorPrimario;
 
     final contenido = GestureDetector(
       onTap: flujo.procesando || inicializando
@@ -508,7 +392,7 @@ class _MicButton extends StatelessWidget {
               ? onDetener
               : onIniciar,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: Constantes.duracionNormal,
         curve: Curves.easeOutCubic,
         width: 80,
         height: 80,
@@ -520,12 +404,15 @@ class _MicButton extends StatelessWidget {
             colors: inicializando
                 ? [const Color(0xFF78716C), const Color(0xFF57534E)]
                 : grabando
-                    ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
-                    : [const Color(0xFFFCD34D), const Color(0xFFF59E0B)],
+                    ? [Constantes.colorGrabando, Constantes.colorGrabandoOscuro]
+                    : [Constantes.colorPrimarioClaro, Constantes.colorPrimarioOscuro],
           ),
           boxShadow: [
             BoxShadow(
-              color: colorFondo.withValues(alpha: 0.35),
+              color: (grabando
+                      ? Constantes.colorGrabando
+                      : Constantes.colorPrimario)
+                  .withValues(alpha: 0.35),
               blurRadius: grabando ? 32 : 24,
               offset: const Offset(0, 6),
             ),
@@ -536,13 +423,13 @@ class _MicButton extends StatelessWidget {
                 padding: EdgeInsets.all(20),
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: Color(0xFF0F0E0C),
+                  color: Constantes.colorSobrePrimario,
                 ),
               )
             : Icon(
                 grabando ? Icons.mic_rounded : Icons.mic_none_rounded,
                 size: 36,
-                color: const Color(0xFF0F0E0C),
+                color: Constantes.colorSobrePrimario,
               ),
       ),
     );
@@ -562,71 +449,83 @@ class _MicButton extends StatelessWidget {
   }
 }
 
-class _CampoTexto extends StatelessWidget {
-  final TextEditingController controlador;
-  final FocusNode focusNode;
-  final String hint;
-  final VoidCallback onEnviar;
+class _BannerError extends StatelessWidget {
+  final String mensaje;
 
-  const _CampoTexto({
-    required this.controlador,
-    required this.focusNode,
-    required this.hint,
-    required this.onEnviar,
-  });
+  const _BannerError({required this.mensaje});
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: const EdgeInsets.only(bottom: Constantes.espacioM),
+      padding: const EdgeInsets.all(Constantes.espacioM - 2),
       decoration: BoxDecoration(
-        color: Constantes.colorTarjeta,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Constantes.colorBorde, width: 0.5),
+        color: Constantes.colorError.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Constantes.radioM),
+        border: Border.all(
+          color: Constantes.colorError.withValues(alpha: 0.2),
+          width: 0.5,
+        ),
       ),
       child: Row(
         children: [
-          const SizedBox(width: 14),
-          Icon(
-            Icons.edit_rounded,
-            size: 17,
-            color: Constantes.colorPrimario.withValues(alpha: 0.6),
+          const Icon(
+            Icons.error_outline,
+            color: Constantes.colorError,
+            size: 18,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: Constantes.espacioM - 4),
           Expanded(
-            child: TextField(
-              controller: controlador,
-              focusNode: focusNode,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => onEnviar(),
-              style: const TextStyle(
-                fontSize: 15,
-                color: Constantes.colorTextoPrimario,
-              ),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: const TextStyle(
-                  color: Constantes.colorTextoTerciario,
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(
+              mensaje,
+              style: GoogleFonts.dmSans(
+                fontSize: Constantes.tamanoLabel,
+                color: Constantes.colorError,
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onEnviar,
-            child: Container(
-              width: 34,
-              height: 34,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: Constantes.gradientePrimario,
-              ),
-              child: const Icon(
-                Icons.arrow_upward_rounded,
-                size: 18,
-                color: Color(0xFF0F0E0C),
+        ],
+      ),
+    );
+  }
+}
+
+class _BannerEscuchando extends StatelessWidget {
+  final String texto;
+
+  const _BannerEscuchando({required this.texto});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: Constantes.espacioM),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Constantes.espacioM,
+        vertical: Constantes.espacioS + 4,
+      ),
+      decoration: BoxDecoration(
+        color: Constantes.colorPrimario.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Constantes.radioS),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Constantes.colorGrabando,
+            ),
+          ),
+          const SizedBox(width: Constantes.espacioM - 4),
+          Flexible(
+            child: Text(
+              texto.isNotEmpty ? texto.trim() : 'Escuchando...',
+              style: GoogleFonts.dmSans(
+                fontSize: Constantes.tamanoBody,
+                fontStyle: texto.isEmpty ? FontStyle.italic : FontStyle.normal,
+                color: Constantes.colorTextoSecundario,
               ),
             ),
           ),
@@ -643,16 +542,16 @@ class _ResumenPasos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <_ItemResumo>[
+    final items = <_ItemResumen>[
       if (flujo.respuestaDescripcion.isNotEmpty)
-        _ItemResumo(
+        _ItemResumen(
           icono: Icons.shopping_bag_rounded,
           etiqueta: 'Qué',
           valor: flujo.respuestaDescripcion,
           color: Constantes.coloresCategoria[flujo.categoriaDetectada],
         ),
       if (flujo.respuestaMonto > 0)
-        _ItemResumo(
+        _ItemResumen(
           icono: Icons.payments_rounded,
           etiqueta: 'Cuánto',
           valor: Formateo.moneda(flujo.respuestaMonto),
@@ -660,7 +559,7 @@ class _ResumenPasos extends StatelessWidget {
         ),
       if (flujo.respuestaMetodoPago.isNotEmpty &&
           flujo.respuestaMetodoPago != 'Desconocido')
-        _ItemResumo(
+        _ItemResumen(
           icono: Icons.credit_card_rounded,
           etiqueta: 'Cómo',
           valor: flujo.respuestaMetodoPago,
@@ -673,29 +572,29 @@ class _ResumenPasos extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Detectado',
-          style: TextStyle(
-            fontSize: 12,
+          style: GoogleFonts.dmSans(
+            fontSize: Constantes.tamanoCaption,
             fontWeight: FontWeight.w600,
             color: Constantes.colorTextoTerciario,
             letterSpacing: 0.5,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: Constantes.espacioS + 2),
         ...items,
       ],
     );
   }
 }
 
-class _ItemResumo extends StatelessWidget {
+class _ItemResumen extends StatelessWidget {
   final IconData icono;
   final String etiqueta;
   final String valor;
   final Color? color;
 
-  const _ItemResumo({
+  const _ItemResumen({
     required this.icono,
     required this.etiqueta,
     required this.valor,
@@ -707,39 +606,42 @@ class _ItemResumo extends StatelessWidget {
     final itemColor = color ?? Constantes.colorPrimario;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.only(bottom: Constantes.espacioS),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Constantes.espacioM - 2,
+        vertical: Constantes.espacioS + 4,
+      ),
       decoration: BoxDecoration(
         color: Constantes.colorTarjeta,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Constantes.radioS),
         border: Border.all(color: Constantes.colorBorde, width: 0.5),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(Constantes.espacioS - 1),
             decoration: BoxDecoration(
               color: itemColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(Constantes.radioS - 2),
             ),
             child: Icon(icono, size: 16, color: itemColor),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Constantes.espacioS + 4),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 etiqueta,
-                style: const TextStyle(
-                  fontSize: 11,
+                style: GoogleFonts.dmSans(
+                  fontSize: Constantes.tamanoCaption - 1,
                   fontWeight: FontWeight.w500,
                   color: Constantes.colorTextoTerciario,
                 ),
               ),
               Text(
                 valor,
-                style: const TextStyle(
-                  fontSize: 14,
+                style: GoogleFonts.dmSans(
+                  fontSize: Constantes.tamanoBody,
                   fontWeight: FontWeight.w600,
                   color: Constantes.colorTextoPrimario,
                   letterSpacing: -0.1,
