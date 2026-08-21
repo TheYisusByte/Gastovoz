@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- GastoVoz launcher icon — "la voz que pesa": la cápsula del micrófono forma la barra del signo peso; las curvas del $ son a la vez ondas de voz -->
+  <defs>
+    <radialGradient id="fondo" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#191613"/>
+      <stop offset="100%" stop-color="#0F0E0C"/>
+    </radialGradient>
+    <linearGradient id="oro" gradientUnits="userSpaceOnUse" x1="512" y1="108" x2="512" y2="902">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="42%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#fondo)"/>
+  <g>
+    <path d="M 340 288 C 356 196 424 140 512 140 C 600 140 668 196 684 288" fill="none" stroke="url(#oro)" stroke-width="64" stroke-linecap="round"/>
+    <path d="M 322 688 C 330 780 400 886 512 886 C 624 886 694 780 702 688" fill="none" stroke="url(#oro)" stroke-width="64" stroke-linecap="round"/>
+    <g fill="url(#oro)">
+      <rect x="427" y="223" width="170" height="360" rx="85"/>
+      <path d="M 482 568 H 542 V 750 H 482 Z"/>
+      <rect x="397" y="736" width="230" height="48" rx="24"/>
+    </g>
+  </g>
+</svg>

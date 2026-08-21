@@ -43,6 +43,13 @@ dependencies:
   web: ^1.1.1
   google_fonts: ^6.2.1
 
+# Copia local de vosk_flutter_service 0.1.2 con la declaración del plugin web
+# corregida (fileName relativo a lib/). Pendiente eliminar cuando el paquete
+# publique una versión con el fix upstream.
+dependency_overrides:
+  vosk_flutter_service:
+    path: third_party/vosk_flutter_service
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -51,8 +58,9 @@ dev_dependencies:
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
+  # rules or activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -99,3 +107,13 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+flutter_launcher_icons:
+  image_path: "assets/icono_app.png"
+  android: true
+  adaptive_icon_background: "#0F0E0C"
+  adaptive_icon_foreground: "assets/icono_adaptativo_frente.png"
+  web:
+    generate: true
+    background_color: "#0F0E0C"
+    theme_color: "#0F0E0C"
